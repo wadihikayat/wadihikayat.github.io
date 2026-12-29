@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>وادي الحكايات</title>
+<meta name="description" content="كل ألعاب وادي الحكايات في مكان واحد، وتشتغل من غير نت.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0e1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="وادي الحكايات">
+<link rel="icon" href="/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#0b0e1a;
+    --ink:#f6f1e7;
+    --muted:rgba(246,241,231,.66);
+    --line:rgba(255,255,255,.10);
+    --card:#151a2b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(120% 60% at 50% -10%, #26304d 0%, rgba(38,48,77,0) 62%),
+      radial-gradient(90% 50% at 50% 110%, #3a2740 0%, rgba(58,39,64,0) 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"SF Arabic","Geeza Pro",system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:560px;margin:0 auto;
+    padding:calc(22px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom));
+  }
+  header{margin:8px 0 22px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 8px;letter-spacing:-.2px;font-weight:800}
+  header p{margin:0;color:var(--muted);font-size:15px;line-height:1.7}
+  .list{display:flex;flex-direction:column;gap:14px}
+  .card{
+    position:relative;overflow:hidden;
+    border:1px solid var(--line);border-radius:26px;
+    background:var(--card);
+    padding:20px 18px 18px;
+    display:flex;flex-direction:column;gap:14px;
+    box-shadow:0 18px 40px -28px #000;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(152deg, var(--tint) 0%, rgba(0,0,0,0) 62%);
+    opacity:.62;
+  }
+  .card > *{position:relative}
+  .card-head{display:flex;align-items:center;gap:10px}
+  .card h2{font-size:23px;margin:0;font-weight:800;letter-spacing:-.2px}
+  .chip{
+    font-size:11.5px;padding:4px 9px;border-radius:999px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.18);
+    color:#fff;white-space:nowrap;
+  }
+  .card p{margin:0;font-size:14.5px;line-height:1.75;color:rgba(255,255,255,.82)}
+  .row{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:2px}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    min-height:52px;border-radius:16px;text-decoration:none;
+    font-size:16.5px;font-weight:700;border:1px solid transparent;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .btn:active{transform:scale(.975)}
+  .play{background:#fff;color:#111527}
+  .dl{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22);padding:0 20px}
+  .dl svg{width:18px;height:18px;display:block}
+  .state{color:var(--muted);font-size:14.5px;line-height:1.8;text-align:center;padding:26px 8px}
+  .state button{
+    margin-top:14px;min-height:46px;padding:0 22px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(255,255,255,.12);color:var(--ink);font-size:15px;font-family:inherit;
+  }
+  details{
+    margin-top:26px;border:1px solid var(--line);border-radius:20px;
+    background:rgba(255,255,255,.035);padding:0 16px;
+  }
+  summary{
+    cursor:pointer;list-style:none;padding:16px 0;font-size:15.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"⌄";font-size:18px;opacity:.6;transition:transform .18s ease}
+  details[open] summary::after{transform:rotate(180deg)}
+  details .body{padding:0 0 16px;color:var(--muted);font-size:14px;line-height:1.9}
+  details .body b{color:var(--ink);font-weight:700}
+  details .body p{margin:0 0 12px}
+  details .body p:last-child{margin-bottom:0}
+  .bar{
+    position:fixed;inset-inline:0;bottom:0;z-index:5;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, rgba(11,14,26,.98) 55%, rgba(11,14,26,0));
+    display:none;
+  }
+  .bar.show{display:block}
+  .bar-inner{
+    max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;
+    background:#1b2136;border:1px solid var(--line);border-radius:20px;
+    padding:12px 14px;box-shadow:0 16px 40px -20px #000;
+  }
+  .bar-inner p{margin:0;flex:1;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.86)}
+  .bar-inner button{
+    flex:0 0 auto;min-height:44px;padding:0 18px;border-radius:13px;border:0;
+    background:#fff;color:#111527;font-size:15px;font-weight:800;font-family:inherit;
+  }
+  .bar-inner .x{
+    background:transparent;color:rgba(255,255,255,.5);font-size:20px;font-weight:400;
+    padding:0 4px;min-height:0;
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>وادي الحكايات</h1>
+    <p>كل ألعاب الوادي هنا. افتح أي لعبة مرة واحدة، وبعدها تشتغل على تليفونك من غير نت.</p>
+  </header>
+  <main class="list" id="games">
+    <div class="state">بنجهّز الألعاب…</div>
+  </main>
+  <noscript><div class="state">محتاج تشغّل الجافاسكربت في المتصفح عشان تشوف الألعاب.</div></noscript>
+  <details>
+    <summary>إزاي تلعب من غير نت؟</summary>
+    <div class="body">
+      <p><b>الأسهل:</b> دوس «ثبّت» تحت، وهتلاقي «وادي الحكايات» على شاشة تليفونك زي أي تطبيق. بعدها افتح أي لعبة مرة واحدة، وهي بتتحفظ لوحدها وتشتغل من غير نت خالص.</p>
+      <p><b>أو حمّل اللعبة ملف:</b> دوس «حمّل» جنب اللعبة. الملف بيتحفظ على تليفونك وتقدر تفتحه في أي وقت من غير نت ومن غير ما ترجع للصفحة.</p>
+      <p><b>على أندرويد:</b> الملف بينزل في مجلد «التنزيلات»، دوس عليه ويفتح باللعبة.</p>
+      <p><b>على آيفون:</b> الملف بيتحفظ في تطبيق «الملفات» جوه Downloads. لو مش عارف تفتحه من هناك، الأضمن إنك تزوّد الصفحة على الشاشة الرئيسية من زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».</p>
+    </div>
+  </details>
+</div>
+
+<div class="bar" id="bar">
+  <div class="bar-inner">
+    <p id="bar-text">ثبّت «وادي الحكايات» على شاشة تليفونك</p>
+    <button id="bar-btn" type="button">ثبّت</button>
+    <button class="x" id="bar-x" type="button" aria-label="إغلاق">×</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var listEl = document.getElementById('games');
+  var barEl = document.getElementById('bar');
+  var barText = document.getElementById('bar-text');
+  var barBtn = document.getElementById('bar-btn');
+  var barX = document.getElementById('bar-x');
+  var installEvent = null;
+  var rendered = [];
+
+  var DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function card(game) {
+    var c = el('article', 'card');
+    c.style.setProperty('--tint', game.tint || '#6b7280');
+
+    var head = el('div', 'card-head');
+    head.appendChild(el('h2', null, game.title));
+    var chip = el('span', 'chip', 'محفوظة');
+    chip.hidden = true;
+    chip.dataset.chip = game.url;
+    head.appendChild(chip);
+    c.appendChild(head);
+
+    if (game.sub) c.appendChild(el('p', null, game.sub));
+
+    var row = el('div', 'row');
+    var play = el('a', 'btn play', 'العب');
+    play.href = game.url;
+    var dl = el('a', 'btn dl');
+    dl.href = game.file || game.url;
+    dl.setAttribute('download', game.download || '');
+    dl.setAttribute('rel', 'noopener');
+    dl.innerHTML = DL_ICON;
+    dl.appendChild(document.createTextNode('حمّل'));
+    row.appendChild(play);
+    row.appendChild(dl);
+    c.appendChild(row);
+    return c;
+  }
+
+  function render(games) {
+    listEl.textContent = '';
+    if (!games.length) {
+      var empty = el('div', 'state', 'مفيش ألعاب في القائمة لسه.');
+      listEl.appendChild(empty);
+      return;
+    }
+    games.forEach(function (g) { listEl.appendChild(card(g)); });
+    rendered = games;
+    markCached();
+    warm(games);
+  }
+
+  function showError() {
+    listEl.textContent = '';
+    var box = el('div', 'state');
+    box.appendChild(document.createTextNode('مش قادر أجيب قايمة الألعاب. اتأكد إن النت شغال وجرب تاني.'));
+    var btn = el('button', null, 'جرّب تاني');
+    btn.type = 'button';
+    btn.addEventListener('click', function () { start(); });
+    box.appendChild(document.createElement('br'));
+    box.appendChild(btn);
+    listEl.appendChild(box);
+  }
+
+  async function fromCache() {
+    if (!('caches' in window)) return null;
+    try {
+      var res = await caches.match('/games.json', { ignoreSearch: true });
+      if (!res) return null;
+      var data = await res.json();
+      return (data && data.games) || null;
+    } catch (e) { return null; }
+  }
+
+  async function fromNetwork() {
+    var res = await fetch('/games.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('bad status');
+    var data = await res.json();
+    return (data && data.games) || [];
+  }
+
+  async function start() {
+    var cached = await fromCache();
+    if (cached) render(cached);
+    try {
+      var fresh = await fromNetwork();
+      if (fresh) render(fresh);
+    } catch (e) {
+      if (!cached) showError();
+    }
+  }
+
+  async function markCached() {
+    if (!('caches' in window)) return;
+    for (var i = 0; i < rendered.length; i++) {
+      var g = rendered[i];
+      var chip = listEl.querySelector('[data-chip="' + g.url + '"]');
+      if (!chip) continue;
+      try {
+        var hit = await caches.match(g.url) || await caches.match(g.file || '');
+        chip.hidden = !hit;
+      } catch (e) {}
+    }
+  }
+
+  async function warm(games) {
+    if (!('caches' in window) || !navigator.onLine) return;
+    for (var i = 0; i < games.length; i++) {
+      var g = games[i];
+      try {
+        var hit = await caches.match(g.url);
+        if (hit) continue;
+        await fetch(g.url, { credentials: 'same-origin' });
+      } catch (e) {}
+    }
+    markCached();
+  }
+
+  // ---- install ----
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var dismissed = false;
+  try { dismissed = localStorage.getItem('hub-install-dismissed') === '1'; } catch (e) {}
+
+  function showBar(mode) {
+    if (isStandalone || dismissed) return;
+    if (mode === 'ios') {
+      barText.textContent = 'زوّد «وادي الحكايات» على الشاشة الرئيسية: دوس زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».';
+      barBtn.hidden = true;
+    } else {
+      barText.textContent = 'ثبّت «وادي الحكايات» على شاشة تليفونك.';
+      barBtn.hidden = false;
+    }
+    barEl.classList.add('show');
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installEvent = e;
+    showBar('prompt');
+  });
+
+  window.addEventListener('appinstalled', function () {
+    barEl.classList.remove('show');
+    installEvent = null;
+  });
+
+  barBtn.addEventListener('click', async function () {
+    if (!installEvent) return;
+    barEl.classList.remove('show');
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) {}
+    installEvent = null;
+  });
+
+  barX.addEventListener('click', function () {
+    barEl.classList.remove('show');
+    dismissed = true;
+    try { localStorage.setItem('hub-install-dismissed', '1'); } catch (e) {}
+  });
+
+  if (isIOS && !isStandalone) setTimeout(function () { showBar('ios'); }, 900);
+
+  // ---- service worker ----
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    });
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

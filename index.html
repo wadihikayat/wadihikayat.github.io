@@ -263,17 +263,18 @@
     }
   }
 
+  // Ask the service worker to fetch and keep any game not cached yet, so a game
+  // added to games.json is playable offline after the hub is opened once online.
   async function warm(games) {
-    if (!('caches' in window) || !navigator.onLine) return;
-    for (var i = 0; i < games.length; i++) {
-      var g = games[i];
-      try {
-        var hit = await caches.match(g.url);
-        if (hit) continue;
-        await fetch(g.url, { credentials: 'same-origin' });
-      } catch (e) {}
-    }
-    markCached();
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      var reg = await navigator.serviceWorker.ready;
+      var urls = games.map(function (g) { return g.url; });
+      if (reg.active) reg.active.postMessage({ type: 'prefetch', urls: urls });
+      else if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'prefetch', urls: urls });
+    } catch (e) {}
+    setTimeout(markCached, 5000);
+    setTimeout(markCached, 15000);
   }
 
   // ---- install ----

@@ -1,5 +1,5 @@
 /* وادي الحكايات — offline hub */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CORE_CACHE = 'hub-core-' + VERSION;
 const GAME_CACHE = 'hub-games-' + VERSION;
 const FONT_CACHE = 'hub-fonts-' + VERSION;
@@ -107,6 +107,23 @@ function offlineResponse(request) {
   }
   return new Response('', { status: 504, statusText: 'offline' });
 }
+
+// The hub asks for any game it does not have yet, so a game added to the list
+// later becomes playable offline without being opened by hand first.
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'prefetch' || !Array.isArray(data.urls)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(GAME_CACHE);
+    for (const url of data.urls) {
+      try {
+        if (await cache.match(url)) continue;
+        const res = await fetch(url, { credentials: 'same-origin' });
+        if (res && res.ok) await cache.put(url, res.clone());
+      } catch (e) { /* offline: try again next time the hub opens */ }
+    }
+  })());
+});
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;

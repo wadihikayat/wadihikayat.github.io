@@ -1,6 +1,6 @@
 {
   "games": [
-    { "id": "bayhar", "title": "وادي بينهار", "sub": "فلفول بيجري في الوادي أربع مراحل: الغروب، الليل، العاصفة، والفجر. بيجمع البلور وبيواجه ملك الظل.", "url": "/bayhar/", "file": "/bayhar/index.html", "download": "bayhar.html", "tint": "#e8843f" },
+    { "id": "bayhar", "title": "وادي بينهار", "sub": "عشر مراحل من الغروب لباب الظل: الغروب، الليل، العاصفة، الفجر، ملك الظل، ليل طويل، عاصفة النار، فجر بارد، ليل بلا نجوم، وباب الظل البوس الأخير.", "url": "/bayhar-game/", "file": "/bayhar-game/index.html", "download": "bayhar.html", "tint": "#e8843f" },
     { "id": "rihla", "title": "رحلة في الوادي", "sub": "سبع محطات في الوادي، كل محطة لعبة صغيرة: ذاكرة، ألوان، أصوات، وعدّ.", "url": "/rihla/", "file": "/rihla/index.html", "download": "rihla.html", "tint": "#5a86d8" }
   ]
 }

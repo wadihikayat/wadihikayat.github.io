@@ -15,8 +15,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b26;fon
 #game{display:block;width:100vw;height:100vh;background:#78c9e9}
 #hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none;color:white;text-shadow:0 2px 3px #143b35;font-weight:bold}
 .panel{background:#103d38cc;border:2px solid #e8d68c;border-radius:14px;padding:8px 12px;box-shadow:0 4px 12px #153b3655;font-size:14px;white-space:nowrap}
-#stats{display:flex;align-items:center;gap:6px;font-size:14px}
-#hearts{display:flex;gap:1px;font-size:14px;line-height:1}
+#stats{display:flex;align-items:center;gap:7px;font-size:14px}
+#gemWrap{display:flex;align-items:center;gap:3px}
+.ico{width:15px;height:15px;display:block;flex:0 0 auto}
+#hearts svg{width:15px;height:15px;display:block}
+#hearts{display:flex;gap:1px;line-height:1}
 #hearts i{font-style:normal;transition:opacity .25s,transform .25s}
 #hearts i.dead{opacity:.28;transform:scale(.85)}
 #hearts i.pop{animation:hp .45s ease}
@@ -32,21 +35,22 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b26;fon
 .group{display:flex;gap:10px;pointer-events:auto}
 .ctrl{width:64px;height:64px;border-radius:50%;border:3px solid #fff9;background:#174e48b8;color:white;font-size:25px;font-weight:bold;box-shadow:0 4px 0 #092c29;touch-action:none;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;padding:0;line-height:1;cursor:pointer;transition:background .09s linear,transform .09s linear}
 .ctrl.is-down{transform:translateY(3px);box-shadow:0 1px 0 #092c29;background:#e9a62c;color:#2a1a06}
-#overlay{position:fixed;inset:0;background:linear-gradient(#092c26b8,#092c26dd);display:flex;align-items:center;justify-content:center;padding:16px;color:white;text-align:center;z-index:9}
+#overlay{position:fixed;inset:0;background:linear-gradient(rgba(9,44,38,.18),rgba(9,44,38,.55));display:flex;align-items:flex-end;justify-content:center;padding:10px;color:white;text-align:center;z-index:9}
 #overlay.hide{display:none}
-.card{max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow:hidden;background:linear-gradient(145deg,#216b55,#103b39);border:3px solid #f2d78a;border-radius:24px;padding:20px 18px;box-shadow:0 15px 45px #0007;display:flex;flex-direction:column;align-items:center;justify-content:center}
-h1{font-size:clamp(26px,7vw,44px);margin:4px 0 10px;color:#ffe18b;line-height:1.15}
-p{line-height:1.8;margin:8px 0 14px;font-size:14.5px}
+.card{max-width:520px;width:100%;max-height:40dvh;overflow:hidden;background:linear-gradient(145deg,rgba(33,107,85,.97),rgba(16,59,57,.97));border:3px solid #f2d78a;border-radius:22px;padding:14px 16px 16px;box-shadow:0 15px 45px #0007;display:flex;flex-direction:column;align-items:center;justify-content:center}
+h1{font-size:clamp(24px,6.6vw,38px);margin:2px 0 8px;color:#ffe18b;line-height:1.15}
+p{line-height:1.65;margin:6px 0 10px;font-size:13.5px}
 .start{border:0;border-radius:16px;background:#ffbd42;color:#4b2c09;padding:14px 28px;font-size:20px;font-weight:bold;box-shadow:0 5px 0 #bd7220;font-family:inherit;cursor:pointer}
 .start:active{transform:translateY(3px);box-shadow:0 2px 0 #bd7220}
+.endmark{width:54px;height:54px;display:block;margin:0 auto 2px}
 .small{font-size:12px;opacity:.85;line-height:1.7}
-.emoji{font-size:clamp(38px,13vw,54px);line-height:1.1}
+
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud">
- <div class="panel" id="stats"><span id="hearts"></span><span id="gemCount">💎 0/5</span></div>
+ <div class="panel" id="stats"><span id="hearts"></span><span id="gemWrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l6.2 6.6-6.2 12.2L5.8 9.2z" fill="#39d9f4" stroke="#0d7f9e" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2.6l2.6 6.6L12 21.4 9.4 9.2z" fill="#bff4ff" opacity=".85"/></svg><span id="gemCount">0/5</span></span></div>
  <div class="panel" id="objective">المهمة: اجمع البلورات وافتح سر الشجرة</div>
  <div class="panel" id="timer">07:00</div>
 </div>
@@ -55,7 +59,7 @@ p{line-height:1.8;margin:8px 0 14px;font-size:14.5px}
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="dash" aria-label="اندفاع">✦</button></div>
 </div>
 <div id="overlay"><div class="card" id="card">
- <div class="emoji">🦊🌳✨</div><h1>فلفول وسر الشجرة</h1>
+ <h1>فلفول وسر الشجرة</h1>
  <p>انطلق في الوادي السحري! اجمع ٥ بلورات زرقاء، ساعد زقزوق، وافتح الممر السري خلف الشجرة العملاقة.</p>
  <p class="small">التحكم: الأسهم أو A / D للحركة، مسافة للقفز، Shift للاندفاع. على الموبايل استخدم الأزرار.</p>
  <button class="start" id="start">ابدأ المغامرة</button>
@@ -92,7 +96,7 @@ function resize() {
   cv.width = Math.round(W * DPR);
   cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  GY = Math.round(H * 0.78);
+  GY = Math.round(H * 0.665);
 }
 addEventListener('resize', resize);
 
@@ -682,6 +686,98 @@ function drawSky() {
   ctx.restore();
   ctx.fillStyle = 'rgba(255,252,235,.95)';
   ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, TAU); ctx.fill();
+
+  // light shafts falling from the sun
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (var b = 0; b < 5; b++) {
+    var a0 = -1.95 + b * 0.16 + Math.sin(S.t * 0.2 + b) * 0.01;
+    var wd = 26 + (b % 3) * 16;
+    var lg = ctx.createLinearGradient(sunX, sunY, sunX + Math.cos(a0) * H, sunY - Math.sin(a0) * H);
+    lg.addColorStop(0, 'rgba(255,250,215,.10)');
+    lg.addColorStop(0.55, 'rgba(255,250,215,.035)');
+    lg.addColorStop(1, 'rgba(255,250,215,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(sunX - 8, sunY);
+    ctx.lineTo(sunX + 8, sunY);
+    ctx.lineTo(sunX + Math.cos(a0) * H + wd, sunY - Math.sin(a0) * H);
+    ctx.lineTo(sunX + Math.cos(a0) * H - wd, sunY - Math.sin(a0) * H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // distant peaks
+  ctx.fillStyle = 'rgba(255,255,255,.16)';
+  ctx.beginPath();
+  var pk = -((S.cam * 0.03) % 460);
+  for (var i2 = 0; i2 < 4; i2++) {
+    var px2 = pk + i2 * 460;
+    ctx.moveTo(px2 - 150, GY - 90);
+    ctx.lineTo(px2, GY - 300 - (i2 % 2) * 60);
+    ctx.lineTo(px2 + 150, GY - 90);
+  }
+  ctx.fill();
+
+  // distant birds
+  ctx.strokeStyle = 'rgba(40,70,60,.35)';
+  ctx.lineWidth = 2;
+  for (var bd = 0; bd < 4; bd++) {
+    var bx2 = ((bd * 137 - S.cam * 0.05 + S.t * 6) % (W + 160) + W + 160) % (W + 160) - 80;
+    var by2 = H * 0.16 + bd * 26 + Math.sin(S.t * 0.9 + bd) * 6;
+    var fl = Math.sin(S.t * 7 + bd) * 4;
+    ctx.beginPath();
+    ctx.moveTo(bx2 - 8, by2 + fl);
+    ctx.quadraticCurveTo(bx2 - 3, by2 - 3, bx2, by2);
+    ctx.quadraticCurveTo(bx2 + 3, by2 - 3, bx2 + 8, by2 + fl);
+    ctx.stroke();
+  }
+
+  // floating islands in the middle distance
+  for (var fi2 = 0; fi2 < 3; fi2++) {
+    var fx2 = ((fi2 * 340 - S.cam * 0.22) % (W + 700) + W + 700) % (W + 700) - 200;
+    var fy2 = H * (0.24 + fi2 * 0.09) + Math.sin(S.t * 0.7 + fi2) * 6;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#5f8f6a';
+    ctx.beginPath();
+    ctx.moveTo(fx2 - 46, fy2);
+    ctx.lineTo(fx2 + 46, fy2);
+    ctx.lineTo(fx2 + 16, fy2 + 40);
+    ctx.lineTo(fx2 - 20, fy2 + 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#6fae6a';
+    ctx.beginPath();
+    ctx.ellipse(fx2, fy2, 48, 12, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#3f7f52';
+    ctx.beginPath();
+    ctx.arc(fx2 - 12, fy2 - 12, 15, 0, TAU);
+    ctx.arc(fx2 + 12, fy2 - 16, 18, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // branches hanging in from the top corners
+  ctx.fillStyle = 'rgba(38,58,40,.55)';
+  for (var br = 0; br < 2; br++) {
+    var dir = br ? 1 : -1;
+    var ox = br ? W + 20 : -20;
+    ctx.beginPath();
+    ctx.moveTo(ox, 0);
+    ctx.quadraticCurveTo(ox - dir * 60, 30, ox - dir * 130, 26);
+    ctx.quadraticCurveTo(ox - dir * 60, 44, ox, 40);
+    ctx.closePath();
+    ctx.fill();
+    for (var lf = 0; lf < 5; lf++) {
+      var lx2 = ox - dir * (40 + lf * 22);
+      ctx.beginPath();
+      ctx.ellipse(lx2, 18 + (lf % 2) * 14, 18, 9, dir * 0.5, 0, TAU);
+      ctx.fill();
+    }
+  }
 }
 
 function drawHills() {
@@ -1490,7 +1586,47 @@ function drawDust() {
   }
 }
 
+function drawUndergrowth() {
+  var st = stage();
+  var span = 300, base = Math.floor(S.cam / span) * span;
+  for (var layer = 0; layer < 2; layer++) {
+    var y = H - (layer ? 46 : 96);
+    for (var b = base - span; b <= base + span * 2; b += span) {
+      var x = b - S.cam;
+      if (x < -220 || x > W + 220) continue;
+      var sc = layer ? 1.25 : 1;
+      ctx.fillStyle = layer ? 'rgba(12,34,24,.92)' : 'rgba(22,52,36,.75)';
+      ctx.beginPath();
+      ctx.arc(x, y + 26 * sc, 54 * sc, Math.PI, 0);
+      ctx.arc(x + 62 * sc, y + 30 * sc, 40 * sc, Math.PI, 0);
+      ctx.arc(x - 58 * sc, y + 34 * sc, 36 * sc, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = layer ? 'rgba(18,44,30,.85)' : 'rgba(34,70,46,.55)';
+      ctx.beginPath();
+      ctx.ellipse(x + 10, y + 20 * sc, 70 * sc, 16 * sc, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // ferns in front
+  ctx.strokeStyle = 'rgba(16,44,30,.8)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (var f = base - span; f <= base + span * 2; f += 70) {
+    var fx = f - S.cam + 30;
+    if (fx < -60 || fx > W + 60) continue;
+    var sw2 = Math.sin(S.t * 1.1 + f * 0.03) * 3;
+    for (var k2 = 0; k2 < 5; k2++) {
+      var ang = -1.6 + (k2 - 2) * 0.36;
+      ctx.beginPath();
+      ctx.moveTo(fx, H + 6);
+      ctx.quadraticCurveTo(fx + Math.cos(ang) * 30 + sw2, H - 40, fx + Math.cos(ang) * 54 + sw2, H - 62);
+      ctx.stroke();
+    }
+  }
+}
+
 function drawForeground() {
+  drawUndergrowth();
   ctx.save();
   ctx.globalAlpha = 0.85;
   var span = 220, base = Math.floor(S.cam / span) * span;
@@ -1518,6 +1654,7 @@ function render() {
   var shy = S.shake > 0 ? (Math.random() - 0.5) * S.shake : 0;
   ctx.save();
   ctx.translate(shx, shy);
+  if (S.mode === 'title') ctx.translate(0, -Math.round(H * 0.15));
   drawSky();
   drawHills();
   drawMidTrees();
@@ -1550,7 +1687,7 @@ function render() {
 
 // ---------------------------------------------------------------- HUD ------
 var lastTime = '';
-var HEART = '<i>❤️</i>';
+var HEART = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.1-8-10.2A4.8 4.8 0 0112 7.6a4.8 4.8 0 018 3.2C20 15.9 12 21 12 21z" fill="#ff5a6e" stroke="#8f1f2e" stroke-width="1.3"/><path d="M9 9.6c0-1 .7-1.8 1.7-1.9" stroke="#ffd3d9" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></i>';
 function paintStats(pulse) {
   var el = $('hearts');
   if (el.childElementCount !== S.maxHearts) {
@@ -1567,7 +1704,7 @@ function paintStats(pulse) {
     }
   }
   var gc = $('gemCount');
-  gc.textContent = '💎 ' + S.got + '/' + stage().gems.length;
+  gc.textContent = S.got + '/' + stage().gems.length;
   if (pulse) {
     gc.classList.remove('pop');
     void gc.offsetWidth;
@@ -1598,6 +1735,9 @@ var TITLE_HTML = card.innerHTML;
 
 function showTitle() {
   S.mode = 'title';
+  S.cam = 0;
+  $('objective').textContent = 'المهمة: اجمع البلورات وافتح سر الشجرة';
+  if (fox) { fox.x = Math.round(W * 0.46); fox.y = GY - stage().plats[0].drop; fox.face = 1; fox.vx = 0; fox.vy = 0; fox.on = true; }
   overlay.classList.remove('hide');
   card.innerHTML = TITLE_HTML;
   $('start').addEventListener('click', function () { audioInit(); startGame(); });
@@ -1629,7 +1769,7 @@ function finish(byTime) {
     ? 'فتحت الممر السري واكتشفت الكرة السحرية! استعد للمغامرة القادمة عند الجبل.'
     : 'حاول مرة أخرى واجمع البلورات الخمس لتكشف سر الشجرة.';
   card.innerHTML =
-    '<div class="emoji">🦊💙✨</div>' +
+    '<svg class="endmark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="#5ce4ff" stroke-width="1.4" opacity=".45"/><circle cx="32" cy="32" r="19" fill="#5ce4ff"/><circle cx="32" cy="32" r="19" fill="url(#og)"/><defs><radialGradient id="og" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f2ffff"/><stop offset=".55" stop-color="#6fe6ff"/><stop offset="1" stop-color="#1a9ec9"/></radialGradient></defs><circle cx="25" cy="25" r="5" fill="#fff" opacity=".85"/></svg>' +
     '<h1>' + title + '</h1>' +
     '<p>' + body + '</p>' +
     '<p>البلورات: ' + S.got + ' / ' + stage().gems.length + '</p>' +

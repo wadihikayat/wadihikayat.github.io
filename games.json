@@ -26,6 +26,15 @@
       "file": "/wadi-al-hikayat/index.html",
       "download": "kanz-al-wadi.html",
       "tint": "#2f6b3a"
+    },
+    {
+      "id": "siralshagara",
+      "title": "فلفول وسر الشجرة",
+      "sub": "خمس بلورات زرقا في الوادي السحري، وحوش في السكة، والشجرة العملاقة بتفتح ممرها السري وتظهر الكرة السحرية. ٧ دقايق و٣ قلوب.",
+      "url": "/sir-alshagara/",
+      "file": "/sir-alshagara/index.html",
+      "download": "sir-alshagara.html",
+      "tint": "#2b8fa8"
     }
   ]
 }

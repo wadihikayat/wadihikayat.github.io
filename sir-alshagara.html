@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>فلفول ومغامرو الوادي السحري</title>
+<meta name="theme-color" content="#102b26">
+<meta name="description" content="فلفول وسر الشجرة: اجمع ٥ بلورات زرقاء في الوادي السحري، اهزم الوحوش، وافتح الممر السري خلف الشجرة العملاقة.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b26;font-family:Tahoma,Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#game{display:block;width:100vw;height:100vh;background:#78c9e9}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none;color:white;text-shadow:0 2px 3px #143b35;font-weight:bold}
+.panel{background:#103d38cc;border:2px solid #e8d68c;border-radius:14px;padding:8px 12px;box-shadow:0 4px 12px #153b3655;font-size:14px;white-space:nowrap}
+#stats{display:flex;align-items:center;gap:6px;font-size:14px}
+#hearts{display:flex;gap:1px;font-size:14px;line-height:1}
+#hearts i{font-style:normal;transition:opacity .25s,transform .25s}
+#hearts i.dead{opacity:.28;transform:scale(.85)}
+#hearts i.pop{animation:hp .45s ease}
+@keyframes hp{0%{transform:scale(1)}45%{transform:scale(1.4)}100%{transform:scale(1)}}
+#gemCount{font-variant-numeric:tabular-nums}
+#gemCount.pop{animation:gp .4s ease}
+@keyframes gp{0%{transform:scale(1)}45%{transform:scale(1.35);color:#8be8ff}100%{transform:scale(1)}}
+#objective{flex:1 1 auto;min-width:0;text-align:center;font-size:12.5px;line-height:1.35;padding:8px 8px;white-space:normal;overflow:hidden}
+#timer{font-variant-numeric:tabular-nums;transition:color .2s}
+#timer.warn{color:#ffb0a0}
+#controls{direction:ltr;position:fixed;bottom:calc(env(safe-area-inset-bottom) + 14px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;opacity:0;transition:opacity .3s}
+#controls.on{opacity:1}
+.group{display:flex;gap:10px;pointer-events:auto}
+.ctrl{width:64px;height:64px;border-radius:50%;border:3px solid #fff9;background:#174e48b8;color:white;font-size:25px;font-weight:bold;box-shadow:0 4px 0 #092c29;touch-action:none;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;padding:0;line-height:1;cursor:pointer;transition:background .09s linear,transform .09s linear}
+.ctrl.is-down{transform:translateY(3px);box-shadow:0 1px 0 #092c29;background:#e9a62c;color:#2a1a06}
+#overlay{position:fixed;inset:0;background:linear-gradient(#092c26b8,#092c26dd);display:flex;align-items:center;justify-content:center;padding:16px;color:white;text-align:center;z-index:9}
+#overlay.hide{display:none}
+.card{max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow:hidden;background:linear-gradient(145deg,#216b55,#103b39);border:3px solid #f2d78a;border-radius:24px;padding:20px 18px;box-shadow:0 15px 45px #0007;display:flex;flex-direction:column;align-items:center;justify-content:center}
+h1{font-size:clamp(26px,7vw,44px);margin:4px 0 10px;color:#ffe18b;line-height:1.15}
+p{line-height:1.8;margin:8px 0 14px;font-size:14.5px}
+.start{border:0;border-radius:16px;background:#ffbd42;color:#4b2c09;padding:14px 28px;font-size:20px;font-weight:bold;box-shadow:0 5px 0 #bd7220;font-family:inherit;cursor:pointer}
+.start:active{transform:translateY(3px);box-shadow:0 2px 0 #bd7220}
+.small{font-size:12px;opacity:.85;line-height:1.7}
+.emoji{font-size:clamp(38px,13vw,54px);line-height:1.1}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="panel" id="stats"><span id="hearts"></span><span id="gemCount">💎 0/5</span></div>
+ <div class="panel" id="objective">المهمة: اجمع البلورات وافتح سر الشجرة</div>
+ <div class="panel" id="timer">07:00</div>
+</div>
+<div id="controls">
+ <div class="group"><button class="ctrl" data-key="left" aria-label="شمال">◀︎</button><button class="ctrl" data-key="right" aria-label="يمين">▶︎</button></div>
+ <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="dash" aria-label="اندفاع">✦</button></div>
+</div>
+<div id="overlay"><div class="card" id="card">
+ <div class="emoji">🦊🌳✨</div><h1>فلفول وسر الشجرة</h1>
+ <p>انطلق في الوادي السحري! اجمع ٥ بلورات زرقاء، ساعد زقزوق، وافتح الممر السري خلف الشجرة العملاقة.</p>
+ <p class="small">التحكم: الأسهم أو A / D للحركة، مسافة للقفز، Shift للاندفاع. على الموبايل استخدم الأزرار.</p>
+ <button class="start" id="start">ابدأ المغامرة</button>
+</div></div>
+<script>
+(function () {
+'use strict';
+var cv = document.getElementById('game');
+var ctx = cv.getContext('2d');
+var $ = function (id) { return document.getElementById(id); };
+var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+var lerp = function (a, b, t) { return a + (b - a) * t; };
+var rand = function (a, b) { return a + Math.random() * (b - a); };
+var TAU = Math.PI * 2;
+
+if (!ctx.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    var rr = Math.min(typeof r === 'number' ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr);
+    this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr);
+    this.arcTo(x, y, x + w, y, rr);
+    this.closePath();
+    return this;
+  };
+}
+
+// ---------------------------------------------------------------- canvas ---
+var W = 0, H = 0, DPR = 1, GY = 0, skyG = null;
+function resize() {
+  W = Math.max(1, innerWidth);
+  H = Math.max(1, innerHeight);
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  GY = Math.round(H * 0.78);
+  skyG = ctx.createLinearGradient(0, 0, 0, H);
+  skyG.addColorStop(0, '#64c8ed');
+  skyG.addColorStop(0.65, '#c5f0d7');
+  skyG.addColorStop(1, '#75bd70');
+}
+addEventListener('resize', resize);
+
+// ---------------------------------------------------------------- world ----
+// his layout, kept: eight islands, the rope bridge, five crystals, the tree
+var WORLD_END = 4390;
+var TREE_X = 3470;
+var PASS_X = 3560, PASS_W = 95, PASS_H = 150;
+var LIMIT = 420;
+var START_X = 90;
+var STOP_X = PASS_X - 12;
+
+var PLAT = [
+  { x: 0,    w: 600, drop: 0  },
+  { x: 680,  w: 300, drop: 55 },
+  { x: 1060, w: 430, drop: 10 },
+  { x: 1580, w: 330, drop: 75 },
+  { x: 2040, w: 500, drop: 0  },
+  { x: 2660, w: 450, drop: 35 },
+  { x: 3260, w: 500, drop: 0  },
+  { x: 3890, w: 500, drop: 65 }
+];
+var BRIDGE = { x: 520, w: 160, drop: 0 };
+
+var SPEED = 270, ACC = 2400, GRAV = 1500, JUMP_V = 620;
+var DASH_V = 560, DASH_T = 0.28, DASH_CD = 0.62;
+var FOOT = 15;              // half the fox's standing width, in screen px
+var BODY = 48;              // his fox: body centre is 48px above the feet
+
+var fox = null;
+var gems = [], enemies = [], sparkles = [];
+var S = {
+  mode: 'title', t: 0, elapsed: 0, crystals: 0, hearts: 3, maxHearts: 3,
+  cam: 0, shake: 0, redFlash: 0, flash: 0, open: 0, revealT: 0, orbY: 0, orbGlow: 0,
+  lastPlat: 0, hintT: 0
+};
+var keys = { left: false, right: false };
+var jumpBuf = 0, coyote = 0;
+
+function platTop(i) { return GY - PLAT[i].drop; }
+
+function newFox() {
+  return { x: START_X, y: platTop(0), vx: 0, vy: 0, face: 1, on: true, dash: 0, dashCd: 0,
+    inv: 0, hurt: 0, run: 0, squash: 0, plat: 0, blinkT: 0 };
+}
+
+function buildWorld() {
+  gems = [430, 810, 1190, 1740, 2860].map(function (x, i) {
+    var pi = [0, 1, 2, 3, 5][i];
+    return { x: x, y: platTop(pi) - 65, got: false, ph: i * 1.3 };
+  });
+  enemies = [
+    { x: 940,  plat: 1, dir: 1,  alive: true, ph: 0.0 },
+    { x: 2220, plat: 4, dir: -1, alive: true, ph: 1.7 },
+    { x: 3020, plat: 5, dir: 1,  alive: true, ph: 3.1 }
+  ];
+  enemies.forEach(function (e) {
+    var p = PLAT[e.plat];
+    e.min = p.x + 26;
+    e.max = p.x + p.w - 26;
+    e.y = platTop(e.plat);
+    e.speed = 38;
+  });
+}
+
+function reset() {
+  buildWorld();
+  fox = newFox();
+  sparkles = [];
+  S.elapsed = 0; S.crystals = 0; S.hearts = S.maxHearts;
+  S.shake = 0; S.redFlash = 0; S.flash = 0; S.open = 0; S.revealT = 0;
+  S.orbY = 0; S.orbGlow = 0; S.lastPlat = 0; S.hintT = 0;
+  S.cam = clamp(fox.x - W * 0.35, 0, Math.max(0, WORLD_END - W * 0.9));
+  lastTime = '';
+  paintStats(false); paintTime();
+}
+
+// ---------------------------------------------------------------- input ----
+function press(k) {
+  if (k === 'jump') { jumpBuf = 0.15; return; }
+  if (k === 'dash') { doDash(); return; }
+  keys[k] = true;
+}
+function release(k) { if (k !== 'jump' && k !== 'dash') keys[k] = false; }
+
+addEventListener('keydown', function (e) {
+  var k = e.key;
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') { keys.left = true; e.preventDefault(); }
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') { keys.right = true; e.preventDefault(); }
+  else if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') { jumpBuf = 0.15; e.preventDefault(); }
+  else if (k === 'Shift' || k === 'x' || k === 'X') { doDash(); e.preventDefault(); }
+  else if (k === 'Enter' && S.mode !== 'play' && S.mode !== 'reveal') { var b = $('start'); if (b) b.click(); }
+});
+addEventListener('keyup', function (e) {
+  var k = e.key;
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false;
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false;
+});
+
+Array.prototype.forEach.call(document.querySelectorAll('.ctrl'), function (b) {
+  var k = b.getAttribute('data-key');
+  var down = function (e) {
+    e.preventDefault();
+    try { b.setPointerCapture(e.pointerId); } catch (err) {}
+    b.classList.add('is-down');
+    press(k);
+  };
+  var up = function (e) {
+    if (e) e.preventDefault();
+    b.classList.remove('is-down');
+    release(k);
+  };
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', up);
+  b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+});
+
+// ---------------------------------------------------------------- actions --
+function doDash() {
+  if (S.mode !== 'play' || !fox || fox.dashCd > 0 || fox.hurt > 0) return;
+  fox.dash = DASH_T;
+  fox.dashCd = DASH_CD;
+  for (var i = 0; i < 8; i++) {
+    sparkles.push({ x: fox.x - fox.face * rand(4, 24), y: fox.y - rand(20, 80),
+      vx: -fox.face * rand(90, 260), vy: rand(-30, 40), a: 1, r: rand(1.5, 3.4), life: rand(.18, .34) });
+  }
+}
+
+function hurt() {
+  if (S.mode !== 'play' || fox.inv > 0) return;
+  S.hearts--;
+  fox.inv = 1.4;
+  fox.hurt = 0.34;
+  fox.vy = -260;
+  fox.on = false;
+  fox.x = Math.max(20, fox.x - fox.face * 34);
+  S.shake = 14;
+  S.redFlash = 0.62;
+  paintStats(true);
+  for (var i = 0; i < 14; i++) {
+    sparkles.push({ x: fox.x, y: fox.y - BODY, vx: rand(-200, 200), vy: rand(-260, -40),
+      a: 1, r: rand(2, 4.6), life: rand(.3, .6), color: '255,140,110' });
+  }
+  if (S.hearts <= 0) finish(true, 'hearts');
+}
+
+function collect(g) {
+  g.got = true;
+  S.crystals++;
+  S.flash = 0.42;
+  paintStats(true);
+  for (var i = 0; i < 20; i++) {
+    var a = rand(0, TAU), v = rand(60, 260);
+    sparkles.push({ x: g.x, y: g.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      a: 1, r: rand(2, 5), life: rand(.35, .75), color: i % 3 ? '255,240,150' : '140,235,255' });
+  }
+  sparkles.push({ ring: true, x: g.x, y: g.y, a: 1, r: 6, r1: 74, life: 0.5 });
+  if (S.crystals >= 5) {
+    $('objective').textContent = 'رائع! اتجه إلى الشجرة العملاقة';
+    S.shake = Math.max(S.shake, 7);
+  }
+}
+
+function kill(e) {
+  e.alive = false;
+  S.shake = Math.max(S.shake, 8);
+  for (var i = 0; i < 18; i++) {
+    var a = rand(0, TAU), v = rand(80, 320);
+    sparkles.push({ x: e.x, y: e.y - 18, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
+      a: 1, r: rand(2, 5), life: rand(.35, .8), color: i % 2 ? '255,170,110' : '255,230,150' });
+  }
+  sparkles.push({ ring: true, x: e.x, y: e.y - 18, a: 1, r: 8, r1: 70, life: 0.42 });
+}
+
+// ---------------------------------------------------------------- physics --
+function surfaceAt(x, prevY, y) {
+  var best = null;
+  for (var i = 0; i < PLAT.length; i++) {
+    var p = PLAT[i], top = GY - p.drop;
+    if (x + FOOT < p.x || x - FOOT > p.x + p.w) continue;
+    if (prevY <= top + 2 && y >= top) { if (best === null || top < best) best = top; }
+  }
+  var b = GY - BRIDGE.drop;
+  if (x + FOOT > BRIDGE.x && x - FOOT < BRIDGE.x + BRIDGE.w && prevY <= b + 2 && y >= b) {
+    if (best === null || b < best) best = b;
+  }
+  return best;
+}
+
+function platformUnder(x) {
+  var best = -1, top = -1e9;
+  for (var i = 0; i < PLAT.length; i++) {
+    var p = PLAT[i], t = GY - p.drop;
+    if (x >= p.x - 10 && x <= p.x + p.w + 10 && t > top) { top = t; best = i; }
+  }
+  return best;
+}
+
+function update(dt) {
+  S.t += dt;
+  if (S.mode === 'play') {
+    S.elapsed += dt;
+    if (S.elapsed >= LIMIT) { finish(true, 'time'); return; }
+  }
+
+  var p = fox;
+  var playing = S.mode === 'play';
+  jumpBuf = Math.max(0, jumpBuf - dt);
+  coyote = Math.max(0, coyote - dt);
+  p.dash = Math.max(0, p.dash - dt);
+  p.dashCd = Math.max(0, p.dashCd - dt);
+  p.inv = Math.max(0, p.inv - dt);
+  p.hurt = Math.max(0, p.hurt - dt);
+  p.squash = Math.max(0, p.squash - dt * 3.6);
+
+  var axis = 0;
+  if (playing) {
+    if (keys.left) axis -= 1;
+    if (keys.right) axis += 1;
+  }
+  var target = axis * SPEED;
+  if (p.dash > 0) target = p.face * DASH_V;
+  var acc = (p.on ? ACC : ACC * 0.8) * (p.dash > 0 ? 3 : 1);
+  if (p.vx === undefined) p.vx = 0;
+  if (p.vx < target) p.vx = Math.min(target, p.vx + acc * dt);
+  else p.vx = Math.max(target, p.vx - acc * dt);
+  if (axis !== 0 && p.dash <= 0) p.face = axis > 0 ? 1 : -1;
+
+  if (playing && jumpBuf > 0 && (p.on || coyote > 0)) {
+    p.vy = -JUMP_V;
+    p.on = false;
+    jumpBuf = 0;
+    coyote = 0;
+    p.squash = 1;
+  }
+
+  var prevY = p.y;
+  p.vy += GRAV * dt;
+  p.y += p.vy * dt;
+  var surf = surfaceAt(p.x, prevY, p.y);
+  if (surf !== null && p.vy >= 0) {
+    if (!p.on && p.vy > 220) p.squash = 1;
+    p.y = surf;
+    p.vy = 0;
+    p.on = true;
+    coyote = 0.11;
+    var pi = platformUnder(p.x);
+    if (pi >= 0) S.lastPlat = pi;
+  } else {
+    p.on = false;
+  }
+
+  var prevX = p.x;
+  p.x += p.vx * dt;
+  // an island is solid from the side too, so he can never clip into the rock
+  for (var si2 = 0; si2 < PLAT.length; si2++) {
+    var sp = PLAT[si2], stop = GY - sp.drop;
+    if (p.y <= stop + 6 || p.y > stop + 200) continue;
+    if (p.x + FOOT > sp.x && p.x - FOOT < sp.x + sp.w) {
+      if (prevX + FOOT <= sp.x + 1) { p.x = sp.x - FOOT; p.vx = Math.min(0, p.vx); }
+      else if (prevX - FOOT >= sp.x + sp.w - 1) { p.x = sp.x + sp.w + FOOT; p.vx = Math.max(0, p.vx); }
+    }
+  }
+  if (p.x < 24) { p.x = 24; p.vx = Math.max(0, p.vx); }
+  if (S.crystals >= 5 && S.mode === 'play') {
+    if (p.x > STOP_X) { p.x = STOP_X; p.vx = Math.min(0, p.vx); }
+  } else if (p.x > WORLD_END - 40) {
+    p.x = WORLD_END - 40; p.vx = Math.min(0, p.vx);
+  }
+
+  if (p.on && Math.abs(p.vx) > 30) p.run += dt * (6 + Math.abs(p.vx) / SPEED * 8);
+  else p.run += dt * 2.2;
+
+  // fell into the water: back onto the island he came from, one heart gone
+  if (p.y > H + 60 && S.mode === 'play') {
+    var back = PLAT[S.lastPlat] || PLAT[0];
+    p.x = back.x + back.w / 2;
+    p.y = GY - back.drop;
+    p.vy = 0;
+    p.vx = 0;
+    p.on = true;
+    if (p.inv <= 0) hurt();
+    p.inv = 1.5;
+  }
+
+  // crystals
+  for (var gi = 0; gi < gems.length; gi++) {
+    var g = gems[gi];
+    if (g.got) continue;
+    if (Math.abs(p.x - g.x) < 42 && Math.abs((p.y - BODY) - g.y) < 62) collect(g);
+  }
+
+  // crabs
+  for (var ei = 0; ei < enemies.length; ei++) {
+    var e = enemies[ei];
+    if (!e.alive) continue;
+    e.x += e.dir * e.speed * dt;
+    if (e.x < e.min) { e.x = e.min; e.dir = 1; }
+    if (e.x > e.max) { e.x = e.max; e.dir = -1; }
+    if (!playing) continue;
+    var dx = p.x - e.x;
+    var near = Math.abs(dx) < 74 && Math.abs((p.y - 22) - e.y) < 60;
+    if (p.dash > 0 && near && dx * p.face > -30) { kill(e); continue; }
+    if (near && Math.abs(dx) < 44 && p.inv <= 0) hurt();
+  }
+
+  // camera
+  var camTarget;
+  if (S.mode === 'reveal' || S.mode === 'win') camTarget = TREE_X - W * 0.42;
+  else camTarget = p.x - W * 0.35;
+  camTarget = clamp(camTarget, 0, Math.max(0, WORLD_END - W * 0.9));
+  S.cam = lerp(S.cam, camTarget, 1 - Math.pow(0.0012, dt));
+
+  // the tree opens
+  if (S.mode === 'play' && S.crystals >= 5 && p.x >= PASS_X - 40) {
+    S.mode = 'reveal';
+    S.revealT = 0;
+    S.shake = 12;
+    keys.left = keys.right = false;
+  }
+  if (S.mode === 'reveal') {
+    S.revealT += dt;
+    var rt = S.revealT;
+    if (rt > 0.35) S.open = clamp((rt - 0.35) / 1.1, 0, 1);
+    if (rt > 1.35) S.orbY = clamp((rt - 1.35) / 0.95, 0, 1);
+    S.orbGlow = clamp((rt - 1.1) / 0.6, 0, 1);
+    if (rt > 0.1 && rt < 1.5 && Math.random() < 0.5) {
+      sparkles.push({ x: PASS_X + rand(0, PASS_W), y: GY - rand(0, 120), vx: rand(-30, 30),
+        vy: rand(-90, -20), a: 1, r: rand(1.5, 3.4), life: rand(.4, .9), color: '160,240,255' });
+    }
+    if (rt > 1.5 && Math.random() < 0.6) {
+      var oy = orbWorldY();
+      sparkles.push({ x: PASS_X + PASS_W / 2 + rand(-30, 30), y: oy + rand(-30, 30),
+        vx: rand(-40, 40), vy: rand(-70, -10), a: 1, r: rand(1.6, 4), life: rand(.4, 1), color: '150,240,255' });
+    }
+    if (rt > 3.1) finish(false);
+  }
+
+  // sparkles
+  for (var si = 0; si < sparkles.length; si++) {
+    var s = sparkles[si];
+    if (s.ring) { s.life -= dt; s.a = Math.max(0, s.life / 0.5); continue; }
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vy += 380 * dt;
+    s.life -= dt;
+    s.a = clamp(s.life / 0.5, 0, 1);
+  }
+  if (sparkles.length > 200) sparkles.splice(0, sparkles.length - 200);
+  sparkles = sparkles.filter(function (s) { return s.life > 0; });
+
+  S.shake = Math.max(0, S.shake - dt * 42);
+  S.redFlash = Math.max(0, S.redFlash - dt * 1.7);
+  S.flash = Math.max(0, S.flash - dt * 2.4);
+  S.hintT = Math.max(0, S.hintT - dt);
+  paintTime();
+}
+
+function orbWorldY() {
+  // rises out of the passage, then hovers
+  var base = GY - 24, top = GY - 104;
+  return lerp(base, top, S.orbY) + Math.sin(S.t * 2.2) * (S.orbY >= 1 ? 5 : 0);
+}
+
+// ---------------------------------------------------------------- drawing --
+function drawTree(x, y, s) {
+  s = s || 1;
+  ctx.save();
+  ctx.translate(x - S.cam, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#70472c';
+  ctx.beginPath(); ctx.roundRect(-16, -155, 32, 160, 10); ctx.fill();
+  for (var i = 0; i < 4; i++) {
+    ctx.fillStyle = ['#24764d', '#2f8a55', '#3a9b5d'][i % 3];
+    ctx.beginPath();
+    ctx.arc((i % 2 ? 35 : -35), -170 - i * 18, 75, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawWorld() {
+  var cam = S.cam, gy = GY;
+
+  // sky
+  ctx.fillStyle = skyG;
+  ctx.fillRect(0, 0, W, H);
+
+  // distant hills
+  for (var i = 0; i < 8; i++) {
+    var hx = i * 370 - (cam * 0.22 % 370);
+    ctx.fillStyle = i % 2 ? '#6ab78a' : '#5aa77e';
+    ctx.beginPath();
+    ctx.moveTo(hx - 100, gy + 10);
+    ctx.quadraticCurveTo(hx + 100, gy - 240 - (i % 3) * 30, hx + 330, gy + 10);
+    ctx.fill();
+  }
+
+  // water
+  ctx.fillStyle = '#4fb6d0';
+  ctx.fillRect(0, gy + 85, W, H - gy);
+  ctx.fillStyle = '#9de7ed';
+  for (var w = 0; w < 10; w++) {
+    var wx = (w * 130 - cam * 0.5) % W;
+    if (wx < -70) wx += W;
+    ctx.fillRect(wx, gy + 100 + (w % 3) * 15, 65, 4);
+  }
+
+  // trees behind the islands
+  for (var t = 0; t < 18; t++) {
+    var tx = t * 270 + 80 - cam * 0.55;
+    if (tx > -160 && tx < W + 160) drawTree(t * 270 + 80, gy + 20, 0.65 + (t % 3) * 0.13);
+  }
+
+  // islands
+  for (var p = 0; p < PLAT.length; p++) {
+    var pl = PLAT[p];
+    var px = pl.x - cam;
+    if (px + pl.w < -20 || px > W + 20) continue;
+    var py = gy - pl.drop;
+    ctx.fillStyle = '#805b38';
+    ctx.beginPath(); ctx.roundRect(px, py, pl.w, 200, 14); ctx.fill();
+    ctx.fillStyle = '#42a65e';
+    ctx.beginPath(); ctx.roundRect(px, py, pl.w, 18, 9); ctx.fill();
+    ctx.fillStyle = '#75d36d';
+    for (var k = 0; k < pl.w / 45; k++) {
+      ctx.beginPath();
+      ctx.arc(px + k * 45 + 15, py + 2, 8, Math.PI, 0);
+      ctx.fill();
+    }
+  }
+
+  // his rope bridge over the first gap
+  var by = gy - 10;
+  ctx.fillStyle = '#986538';
+  for (var b = 520; b < 680; b += 28) {
+    var bx = b - cam;
+    if (bx < -40 || bx > W + 40) continue;
+    ctx.fillRect(bx, by, 24, 9);
+  }
+  ctx.strokeStyle = '#e0b36a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  var r0 = 520 - cam, r1 = 676 - cam;
+  ctx.moveTo(r0, by - 12);
+  ctx.quadraticCurveTo((r0 + r1) / 2, by + 2, r1, by - 12);
+  ctx.stroke();
+
+  // the giant ancient tree
+  var tx2 = TREE_X - cam;
+  if (tx2 > -320 && tx2 < W + 420) drawGiantTree(tx2, gy);
+}
+
+function drawGiantTree(tx, gy) {
+  var rumble = S.mode === 'reveal' && S.revealT < 0.5 ? Math.sin(S.revealT * 60) * 2 : 0;
+  ctx.save();
+  ctx.translate(rumble, 0);
+
+  // trunk
+  ctx.fillStyle = '#65432d';
+  ctx.beginPath();
+  ctx.moveTo(tx - 90, gy);
+  ctx.lineTo(tx - 65, gy - 260);
+  ctx.lineTo(tx + 55, gy - 260);
+  ctx.lineTo(tx + 90, gy);
+  ctx.fill();
+  // bark
+  ctx.strokeStyle = 'rgba(42,26,14,.32)';
+  ctx.lineWidth = 3;
+  for (var bk = 0; bk < 5; bk++) {
+    ctx.beginPath();
+    ctx.moveTo(tx - 58 + bk * 26, gy - 6);
+    ctx.lineTo(tx - 50 + bk * 24, gy - 250);
+    ctx.stroke();
+  }
+  // roots
+  ctx.strokeStyle = '#553venue';
+  ctx.strokeStyle = '#55371f';
+  ctx.lineWidth = 11;
+  ctx.lineCap = 'round';
+  for (var rr = -1; rr <= 1; rr += 2) {
+    ctx.beginPath();
+    ctx.moveTo(tx + rr * 40, gy - 6);
+    ctx.quadraticCurveTo(tx + rr * 78, gy - 2, tx + rr * 104, gy + 4);
+    ctx.stroke();
+  }
+
+  // canopy
+  ctx.fillStyle = '#26784b';
+  for (var i = 0; i < 7; i++) {
+    ctx.beginPath();
+    ctx.arc(tx - 115 + i * 38, gy - 275 - (i % 2) * 28, 80, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#2f8f57';
+  for (var i2 = 0; i2 < 5; i2++) {
+    ctx.beginPath();
+    ctx.arc(tx - 96 + i2 * 46, gy - 292 - (i2 % 2) * 18, 52, 0, TAU);
+    ctx.fill();
+  }
+
+  // the golden mark, brighter once the five are collected
+  var lit = S.crystals >= 5 ? 1 : 0;
+  var pulse = 0.75 + Math.sin(S.t * (lit ? 5 : 2)) * (lit ? 0.25 : 0.12);
+  ctx.save();
+  ctx.shadowColor = '#ffd84a';
+  ctx.shadowBlur = 20 * pulse + lit * 18;
+  ctx.fillStyle = '#ffe37b';
+  ctx.globalAlpha = 0.75 + pulse * 0.25;
+  ctx.beginPath(); ctx.arc(tx, gy - 175, 25, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#9a6b21';
+  ctx.font = 'bold 26px Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✦', tx, gy - 166);
+
+  // the secret passage: shut, then opening
+  var open = S.open;
+  if (S.crystals >= 5 || open > 0) {
+    var h = PASS_H * (0.08 + 0.92 * open);
+    var py = gy - h;
+    ctx.save();
+    ctx.shadowColor = '#4ce7ff';
+    ctx.shadowBlur = 22 + open * 26;
+    ctx.fillStyle = '#176a87';
+    ctx.beginPath(); ctx.roundRect(tx + 90, py, PASS_W, h, 20); ctx.fill();
+    ctx.restore();
+    // light inside the passage
+    var lg = ctx.createLinearGradient(0, py, 0, gy);
+    lg.addColorStop(0, 'rgba(120,235,255,' + (0.25 + open * 0.55) + ')');
+    lg.addColorStop(1, 'rgba(23,106,135,.9)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.roundRect(tx + 94, py + 4, PASS_W - 8, Math.max(0, h - 8), 17); ctx.fill();
+    if (open < 0.98) {
+      ctx.fillStyle = '#2c4a2a';
+      ctx.beginPath(); ctx.roundRect(tx + 92, gy - (1 - open) * PASS_H, PASS_W - 4, (1 - open) * PASS_H, 16); ctx.fill();
+    }
+    if (S.orbGlow < 0.5) {
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 14px Tahoma, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = 0.55 + open * 0.45;
+      ctx.fillText('الممر السري', tx + 138, gy - PASS_H - 15);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+}
+
+function drawGems() {
+  for (var i = 0; i < gems.length; i++) {
+    var g = gems[i];
+    if (g.got) continue;
+    var x = g.x - S.cam;
+    if (x < -60 || x > W + 60) continue;
+    ctx.save();
+    ctx.translate(x, g.y + Math.sin(S.t * 4 + g.ph) * 5);
+    ctx.rotate(Math.PI / 4);
+    ctx.shadowColor = '#5ceaff';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#39d9f4';
+    ctx.fillRect(-12, -12, 24, 24);
+    ctx.fillStyle = '#d7ffff';
+    ctx.fillRect(-4, -9, 6, 10);
+    ctx.restore();
+  }
+}
+
+function drawEnemies() {
+  for (var i = 0; i < enemies.length; i++) {
+    var e = enemies[i];
+    if (!e.alive) continue;
+    var x = e.x - S.cam;
+    if (x < -60 || x > W + 60) continue;
+    var bob = Math.sin(S.t * 8 + e.ph) * 2;
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#1a3b34';
+    ctx.beginPath(); ctx.ellipse(x, e.y + 1, 17, 5, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(x, e.y + bob);
+    ctx.scale(1, 1 + Math.sin(S.t * 8 + e.ph) * 0.04);
+    ctx.font = '34px Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('🦀', 0, 0);
+    ctx.restore();
+  }
+}
+
+function drawFox() {
+  var p = fox;
+  var fx = p.x - S.cam, fy = p.y;
+  var running = p.on && Math.abs(p.vx) > 30;
+  var air = !p.on;
+  var swing = running ? Math.sin(p.run * 2.1) : 0;
+  var bob = running ? Math.abs(Math.sin(p.run * 2.1)) * 2 : (p.on ? Math.sin(S.t * 2) * 1.2 : 0);
+  var squash = p.squash;
+
+  // shadow on the ground under him
+  var surf = surfaceAt(p.x, p.y - 2, p.y + 2);
+  if (surf !== null) {
+    var d = clamp(1 - (surf - p.y) / 220, 0.35, 1);
+    ctx.globalAlpha = 0.22 * d;
+    ctx.fillStyle = '#123a2c';
+    ctx.beginPath();
+    ctx.ellipse(fx, surf + 2, 26 * d, 7 * d, 0, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.save();
+  ctx.translate(fx, fy + bob);
+  if (p.face < 0) ctx.scale(-1, 1);
+  ctx.scale(1 + 0.12 * squash, 1 - 0.14 * squash);
+  if (p.inv > 0 && Math.floor(S.t * 14) % 2 === 0) ctx.globalAlpha = 0.42;
+
+  // scarf
+  var flap = air ? -6 : Math.sin(S.t * 6) * 3;
+  ctx.fillStyle = '#e83c35';
+  ctx.beginPath();
+  ctx.moveTo(-12, -32);
+  ctx.quadraticCurveTo(-48, -50 + flap, -55, -34 + flap);
+  ctx.quadraticCurveTo(-36, -22, -14, -20);
+  ctx.fill();
+
+  // tail
+  ctx.save();
+  ctx.translate(-22, -18);
+  ctx.rotate(Math.sin(S.t * 3) * 0.12 + (running ? swing * 0.12 : 0));
+  ctx.fillStyle = '#e87928';
+  ctx.beginPath(); ctx.ellipse(-4, 0, 30, 19, -0.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff0d9';
+  ctx.beginPath(); ctx.ellipse(-27, -2, 12, 11, -0.3, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  // body and head
+  ctx.fillStyle = '#e87825';
+  ctx.beginPath(); ctx.ellipse(0, -25, 23, 28, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(9, -57, 23, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff0d9';
+  ctx.beginPath(); ctx.ellipse(17, -49, 15, 11, 0, 0, TAU); ctx.fill();
+  // ears
+  ctx.fillStyle = '#e87825';
+  ctx.beginPath(); ctx.moveTo(-8, -74); ctx.lineTo(-15, -100); ctx.lineTo(2, -81); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(15, -76); ctx.lineTo(26, -99); ctx.lineTo(29, -72); ctx.fill();
+  // face
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(15, -61, 6, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(17, -61, 3, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#38241b';
+  ctx.beginPath(); ctx.arc(30, -50, 4, 0, TAU); ctx.fill();
+  // blue backpack
+  ctx.fillStyle = '#267fd0';
+  ctx.beginPath(); ctx.roundRect(-14, -49, 16, 21, 5); ctx.fill();
+
+  // legs
+  ctx.strokeStyle = '#6b3c25';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  if (air) {
+    var tuck = p.vy < 0 ? 1 : 0.5;
+    ctx.beginPath();
+    ctx.moveTo(-8, -7); ctx.lineTo(-14, -7 + 4 * tuck);
+    ctx.moveTo(10, -7); ctx.lineTo(16, -7 + 4 * tuck);
+    ctx.stroke();
+  } else if (p.dash > 0) {
+    ctx.beginPath();
+    ctx.moveTo(-8, -7); ctx.lineTo(-18, -1);
+    ctx.moveTo(10, -7); ctx.lineTo(20, -1);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-8, -7); ctx.lineTo(-12 - swing * 6, 0);
+    ctx.moveTo(10, -7); ctx.lineTo(14 + swing * 6, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawOrb() {
+  if (S.orbGlow <= 0) return;
+  var x = PASS_X + PASS_W / 2 - S.cam;
+  var y = orbWorldY();
+  var r = (18 + Math.sin(S.t * 5) * 3) * (0.6 + 0.4 * S.orbGlow);
+  ctx.save();
+  ctx.globalAlpha = 0.5 * S.orbGlow;
+  ctx.globalCompositeOperation = 'lighter';
+  var g = ctx.createRadialGradient(x, y, 0, x, y, r * 6);
+  g.addColorStop(0, 'rgba(150,240,255,.85)');
+  g.addColorStop(0.35, 'rgba(80,220,255,.32)');
+  g.addColorStop(1, 'rgba(60,200,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r * 6, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.shadowColor = '#5ceaff';
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = '#53dfff';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(235,255,255,.9)';
+  ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.32, 0, TAU); ctx.fill();
+
+  if (S.orbGlow > 0.6) {
+    ctx.fillStyle = 'white';
+    ctx.font = '12px Tahoma, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = (S.orbGlow - 0.6) / 0.4;
+    ctx.fillText('الكرة السحرية', x, GY - PASS_H - 18);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawSparkles() {
+  for (var i = 0; i < sparkles.length; i++) {
+    var s = sparkles[i];
+    if (s.ring) {
+      ctx.strokeStyle = 'rgba(160,240,255,' + s.a + ')';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(s.x - S.cam, s.y, lerp(s.r, s.r1, 1 - s.life / 0.5), 0, TAU);
+      ctx.stroke();
+      continue;
+    }
+    ctx.fillStyle = 'rgba(' + (s.color || '255,240,140') + ',' + s.a + ')';
+    ctx.beginPath();
+    ctx.arc(s.x - S.cam, s.y, s.r, 0, TAU);
+    ctx.fill();
+  }
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var shx = S.shake > 0 ? (Math.random() - 0.5) * S.shake : 0;
+  var shy = S.shake > 0 ? (Math.random() - 0.5) * S.shake : 0;
+  ctx.save();
+  ctx.translate(shx, shy);
+  drawWorld();
+  drawGems();
+  drawEnemies();
+  drawFox();
+  drawOrb();
+  drawSparkles();
+  if (S.flash > 0) {
+    ctx.fillStyle = 'rgba(220,250,255,' + (S.flash * 0.3) + ')';
+    ctx.fillRect(-20, -20, W + 40, H + 40);
+  }
+  if (S.redFlash > 0) {
+    ctx.fillStyle = 'rgba(200,30,20,' + (S.redFlash * 0.34) + ')';
+    ctx.fillRect(-20, -20, W + 40, H + 40);
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- HUD ------
+var HEART = '<i>❤️</i>';
+function paintStats(pulse) {
+  var el = $('hearts');
+  if (el.childElementCount !== S.maxHearts) {
+    el.innerHTML = '';
+    for (var i = 0; i < S.maxHearts; i++) el.insertAdjacentHTML('beforeend', HEART);
+  }
+  for (var j = 0; j < el.children.length; j++) {
+    var on = j < S.hearts;
+    el.children[j].classList.toggle('dead', !on);
+    if (pulse && j === S.hearts) {
+      el.children[j].classList.remove('pop');
+      void el.children[j].offsetWidth;
+      el.children[j].classList.add('pop');
+    }
+  }
+  var gc = $('gemCount');
+  gc.textContent = '💎 ' + S.crystals + '/5';
+  if (pulse) {
+    gc.classList.remove('pop');
+    void gc.offsetWidth;
+    gc.classList.add('pop');
+  }
+}
+
+var lastTime = '';
+function fmt(s) {
+  s = Math.max(0, Math.ceil(s));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function paintTime() {
+  var txt = fmt(LIMIT - S.elapsed);
+  if (txt !== lastTime) {
+    lastTime = txt;
+    var el = $('timer');
+    el.textContent = txt;
+    el.classList.toggle('warn', LIMIT - S.elapsed <= 60);
+  }
+}
+
+// ---------------------------------------------------------------- screens --
+var overlay = $('overlay');
+var card = $('card');
+var TITLE_HTML = card.innerHTML;
+
+function showTitle() {
+  S.mode = 'title';
+  overlay.classList.remove('hide');
+  card.innerHTML = TITLE_HTML;
+  $('start').addEventListener('click', startGame);
+}
+
+function startGame() {
+  reset();
+  S.mode = 'play';
+  overlay.classList.add('hide');
+  $('controls').classList.add('on');
+  $('objective').textContent = 'المهمة: اجمع البلورات وافتح سر الشجرة';
+  paintStats(false);
+  paintTime();
+}
+
+function finish(byTime, why) {
+  if (S.mode === 'win' || S.mode === 'lose') return;
+  var won = !byTime && S.crystals >= 5 && S.open > 0.5;
+  S.mode = won ? 'win' : 'lose';
+  $('controls').classList.remove('on');
+  overlay.classList.remove('hide');
+  var title = won ? 'أحسنت يا فلفول!' : 'انتهت المغامرة';
+  var body = won
+    ? 'فتحت الممر السري واكتشفت الكرة السحرية! استعد للمغامرة القادمة عند الجبل.'
+    : 'حاول مرة أخرى واجمع البلورات الخمس لتكشف سر الشجرة.';
+  card.innerHTML =
+    '<div class="emoji">🦊💙✨</div>' +
+    '<h1>' + title + '</h1>' +
+    '<p>' + body + '</p>' +
+    '<p>البلورات: ' + S.crystals + ' / 5</p>' +
+    '<button class="start" id="again">العب من جديد</button>';
+  $('again').addEventListener('click', startGame);
+}
+
+// ---------------------------------------------------------------- loop -----
+var lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!lastT) lastT = now;
+  var dt = (now - lastT) / 1000;
+  lastT = now;
+  if (dt > 0.05) dt = 0.05;
+  if (S.mode === 'play' || S.mode === 'reveal') update(dt);
+  else S.t += dt;
+  render();
+}
+
+document.addEventListener('visibilitychange', function () {
+  lastT = 0;
+});
+
+// ---------------------------------------------------------------- boot -----
+resize();
+reset();
+paintStats(false);
+paintTime();
+showTitle();
+requestAnimationFrame(frame);
+
+window.FOX = {
+  get state() { return S; },
+  get fox() { return fox; },
+  get gems() { return gems; },
+  get enemies() { return enemies; },
+  start: startGame,
+  surface: surfaceAt,
+  warp: function (x) { fox.x = x; S.cam = clamp(x - W * 0.35, 0, Math.max(0, WORLD_END - W * 0.9)); },
+  give: function (n) {
+    for (var i = 0; i < gems.length && i < n; i++) if (!gems[i].got) collect(gems[i]);
+  },
+  reveal: function () { S.crystals = 5; fox.x = PASS_X - 20; S.mode = 'reveal'; S.revealT = 0; }
+};
+
+if ('serviceWorker' in navigator) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  });
+}
+})();
+
+</script>
+</body>
+</html>

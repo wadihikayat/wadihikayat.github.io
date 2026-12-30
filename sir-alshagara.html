@@ -413,18 +413,26 @@ function buildStage() {
   S.got = 0;
   coins = [];
   hearts = [];
-  // at most two per level, at a fresh random spot every run, never close together
+  // exactly one heart per level, at a fresh random spot every run, never in the opening stretch
+  var oLo = Math.max(900, st.len * 0.40), oHi = st.len * 0.88;
   var wide = [];
-  for (var hp = 1; hp < st.plats.length; hp++) if (st.plats[hp].w >= 150) wide.push(st.plats[hp]);
-  var hLo = 420, hHi = st.len - 420, hGap = (hHi - hLo) * 0.34;
-  for (var ht = 0; ht < 160 && hearts.length < 2 && wide.length; ht++) {
+  for (var hp = 2; hp < st.plats.length; hp++) if (st.plats[hp].w >= 140) wide.push(st.plats[hp]);
+  for (var ht = 0; ht < 200 && wide.length; ht++) {
     var hpl = wide[Math.floor(Math.random() * wide.length)];
-    var hx = hpl.x + hpl.w * (0.22 + Math.random() * 0.56);
-    if (hx < hLo || hx > hHi) continue;
-    var clash = false;
-    for (var hq = 0; hq < hearts.length; hq++) if (Math.abs(hearts[hq].x - hx) < hGap) clash = true;
-    if (clash) continue;
+    var hx = hpl.x + hpl.w * (0.25 + Math.random() * 0.5);
+    if (hx < oLo || hx > oHi) continue;
     hearts.push({ x: hx, y: platTop(hpl) - 64, got: false, ph: Math.random() * 6 });
+    break;
+  }
+  if (!hearts.length) {
+    var bestPl = null, bestD = 1e9;
+    for (var hb = 0; hb < st.plats.length; hb++) {
+      var pl2 = st.plats[hb];
+      var cx2 = pl2.x + pl2.w * 0.5;
+      var d2 = Math.abs(cx2 - (oLo + oHi) * 0.5);
+      if (cx2 > 500 && d2 < bestD) { bestD = d2; bestPl = pl2; }
+    }
+    if (bestPl) hearts.push({ x: bestPl.x + bestPl.w * 0.5, y: platTop(bestPl) - 64, got: false, ph: Math.random() * 6 });
   }
   S.gateOn = false;
   S.gateX = st.gate;

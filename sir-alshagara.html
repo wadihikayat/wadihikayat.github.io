@@ -647,7 +647,6 @@ function nextStage() {
 function orbWorldY() {
   return lerp(GY - 26, GY - 108, S.orbGlow) + Math.sin(S.t * 2.4) * 4;
 }
-
 // ---------------------------------------------------------------- scenery --
 var props = [];
 (function buildProps() {
@@ -980,20 +979,28 @@ function drawMidTrees() {
 function drawGround() {
   var st = stage();
   var plats = stage().plats;
+  // dark chasm under the whole valley, so gaps between ledges never show sky
+  var gTop = GY + 24;
+  var deep = ctx.createLinearGradient(0, gTop, 0, H + 80);
+  deep.addColorStop(0, 'rgba(17,23,15,.98)');
+  deep.addColorStop(1, 'rgba(7,11,7,1)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(-40, gTop, W + 80, H + 140 - gTop);
   for (var i = 0; i < plats.length; i++) {
     var p = plats[i];
     var x = p.x - S.cam;
     if (x + p.w < -30 || x > W + 30) continue;
     var top = GY - p.drop;
-    var bg = ctx.createLinearGradient(0, top, 0, top + 220);
+    var depth = Math.max(320, H - top + 300);
+    var bg = ctx.createLinearGradient(0, top, 0, top + depth);
     bg.addColorStop(0, st.ground[0]);
     bg.addColorStop(1, 'rgba(20,26,18,.95)');
     ctx.fillStyle = bg;
     ctx.beginPath();
     ctx.moveTo(x, top);
     ctx.lineTo(x + p.w, top);
-    ctx.lineTo(x + p.w - 6, top + 210);
-    ctx.lineTo(x + 6, top + 210);
+    ctx.lineTo(x + p.w - 6, top + depth);
+    ctx.lineTo(x + 6, top + depth);
     ctx.closePath();
     ctx.fill();
     // grass cap
@@ -1820,7 +1827,6 @@ function render() {
   }
   ctx.restore();
 }
-
 // ---------------------------------------------------------------- HUD ------
 var lastTime = '';
 var HEART = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.1-8-10.2A4.8 4.8 0 0112 7.6a4.8 4.8 0 018 3.2C20 15.9 12 21 12 21z" fill="#ff5a6e" stroke="#8f1f2e" stroke-width="1.3"/><path d="M9 9.6c0-1 .7-1.8 1.7-1.9" stroke="#ffd3d9" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></i>';
@@ -1955,7 +1961,4 @@ if ('serviceWorker' in navigator) {
   });
 }
 })();
-
-</script>
-</body>
-</html>
+</script></body></html>

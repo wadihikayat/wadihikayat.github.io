@@ -372,7 +372,17 @@ var STAGES = [
 var TREE_X = 2340, PASS_X = 2430, PASS_W = 100, PASS_H = 160, CHEST_X = 2560, CHEST_FROM_X = 2480;
 
 var fox = null;
-var gems = [], mons = [], fx = [], dust = [], coins = [], hearts = [];
+var gems = [], mons = [], fx = [], dust = [], coins = [], hearts = [], heartLevels = [];
+function drawHeartLevels(from) {
+  // three hearts in the whole run, one per level in three spread-out bands: 1-2, 3-5, 6-7
+  var bands = [[0, 1], [2, 3, 4], [5, 6]], out = [];
+  for (var b = 0; b < bands.length; b++) {
+    var pool = bands[b].filter(function (n) { return n >= from && n < STAGES.length; });
+    if (!pool.length) continue;
+    out.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  return out;
+}
 var S = {
   mode: 'title', stage: 0, t: 0, elapsed: 0, hearts: 3, maxHearts: 3, got: 0, kills: 0, coins: 0,
   cam: 0, shake: 0, redFlash: 0, flash: 0, hitStop: 0, open: 0, revealT: 0, orbGlow: 0,
@@ -413,26 +423,28 @@ function buildStage() {
   S.got = 0;
   coins = [];
   hearts = [];
-  // exactly one heart per level, at a fresh random spot every run, never in the opening stretch
-  var oLo = Math.max(900, st.len * 0.40), oHi = st.len * 0.88;
-  var wide = [];
-  for (var hp = 2; hp < st.plats.length; hp++) if (st.plats[hp].w >= 140) wide.push(st.plats[hp]);
-  for (var ht = 0; ht < 200 && wide.length; ht++) {
-    var hpl = wide[Math.floor(Math.random() * wide.length)];
-    var hx = hpl.x + hpl.w * (0.25 + Math.random() * 0.5);
-    if (hx < oLo || hx > oHi) continue;
-    hearts.push({ x: hx, y: platTop(hpl) - 64, got: false, ph: Math.random() * 6 });
-    break;
-  }
-  if (!hearts.length) {
-    var bestPl = null, bestD = 1e9;
-    for (var hb = 0; hb < st.plats.length; hb++) {
-      var pl2 = st.plats[hb];
-      var cx2 = pl2.x + pl2.w * 0.5;
-      var d2 = Math.abs(cx2 - (oLo + oHi) * 0.5);
-      if (cx2 > 500 && d2 < bestD) { bestD = d2; bestPl = pl2; }
+  // only the three drawn levels carry a heart; everywhere else stays empty
+  if (heartLevels.indexOf(S.stage) >= 0) {
+    var oLo = Math.max(900, st.len * 0.40), oHi = st.len * 0.88;
+    var wide = [];
+    for (var hp = 2; hp < st.plats.length; hp++) if (st.plats[hp].w >= 140) wide.push(st.plats[hp]);
+    for (var ht = 0; ht < 200 && wide.length; ht++) {
+      var hpl = wide[Math.floor(Math.random() * wide.length)];
+      var hx = hpl.x + hpl.w * (0.25 + Math.random() * 0.5);
+      if (hx < oLo || hx > oHi) continue;
+      hearts.push({ x: hx, y: platTop(hpl) - 64, got: false, ph: Math.random() * 6 });
+      break;
     }
-    if (bestPl) hearts.push({ x: bestPl.x + bestPl.w * 0.5, y: platTop(bestPl) - 64, got: false, ph: Math.random() * 6 });
+    if (!hearts.length) {
+      var bestPl = null, bestD = 1e9;
+      for (var hb = 0; hb < st.plats.length; hb++) {
+        var pl2 = st.plats[hb];
+        var cx2 = pl2.x + pl2.w * 0.5;
+        var d2 = Math.abs(cx2 - (oLo + oHi) * 0.5);
+        if (cx2 > 500 && d2 < bestD) { bestD = d2; bestPl = pl2; }
+      }
+      if (bestPl) hearts.push({ x: bestPl.x + bestPl.w * 0.5, y: platTop(bestPl) - 64, got: false, ph: Math.random() * 6 });
+    }
   }
   S.gateOn = false;
   S.gateX = st.gate;
@@ -449,8 +461,9 @@ function buildStage() {
   paintStats(false); paintTime(); paintObjective();
 }
 
-function resetGame() {
+function resetGame(fromStage) {
   S.stage = 0; S.elapsed = 0; S.hearts = S.maxHearts; S.kills = 0;
+  heartLevels = drawHeartLevels(fromStage || 0);
   S.shake = 0; S.redFlash = 0; S.flash = 0; S.hitStop = 0;
   fox = newFox();
   buildStage();
@@ -2881,7 +2894,7 @@ function showTitle() {
 function startGame(how) {
   audioInit();
   var keep = how === 'stage' ? S.stage : (how === 'new' ? 0 : loadFurthest());
-  resetGame();
+  resetGame(keep);
   if (how === 'new') saveFurthest(0);
   if (keep > 0) { S.stage = Math.min(keep, STAGES.length - 1); buildStage(); }
   S.mode = 'play';
@@ -3175,6 +3188,7 @@ window.FOX = {
   get fox() { return fox; },
   get gems() { return gems; },
   get hearts() { return hearts; },
+  get heartLevels() { return heartLevels.slice(); },
   get mons() { return mons; },
   start: function () { audioInit(); startGame(); },
   stage: function (n) { S.stage = clamp(n, 0, STAGES.length - 1); buildStage(); },

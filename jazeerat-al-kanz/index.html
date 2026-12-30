@@ -19,25 +19,25 @@
     font-family:"SF Arabic","Geeza Pro",system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;
     touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
   #game{position:fixed;inset:0;display:block;width:100%;height:100%}
-  #hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;
-    display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;
+  #hud{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:7px;right:7px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:5px;pointer-events:none;
     opacity:0;transition:opacity .5s ease}
   #hud.on{opacity:1}
-  .side{display:flex;gap:7px;align-items:center}
-  .pill{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;
+  .side{display:flex;gap:5px;align-items:center;min-width:0}
+  .pill{display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:999px;
     background:rgba(6,32,46,.52);border:1px solid rgba(255,255,255,.20);
     box-shadow:0 6px 18px rgba(0,22,34,.30),inset 0 1px 0 rgba(255,255,255,.18);
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    font-size:14px;font-weight:800;letter-spacing:.2px;color:#fff;white-space:nowrap}
-  .pill svg{width:17px;height:17px;display:block}
+    font-size:12.5px;font-weight:800;letter-spacing:.1px;color:#fff;white-space:nowrap}
+  .pill svg{width:14px;height:14px;display:block;flex:0 0 auto}
   .pill b{font-variant-numeric:tabular-nums}
-  #hpPill{gap:4px;padding:7px 10px}
-  .heart{width:19px;height:19px;transition:transform .18s ease,opacity .25s ease}
+  #hpPill{gap:2px;padding:6px 7px}
+  .heart{width:16px;height:16px;transition:transform .18s ease,opacity .25s ease}
   .heart.dead{opacity:.22;transform:scale(.82)}
   .heart.pulse{animation:hp .45s ease}
   @keyframes hp{0%{transform:scale(1)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
-  #dashBtn{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 26px);
-    width:92px;height:92px;border-radius:50%;border:2px solid rgba(255,255,255,.6);
+  #dashBtn{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);
+    width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.6);
     background:radial-gradient(circle at 34% 28%,#ffe79a,#f7a52c 55%,#d97a16);
     box-shadow:0 12px 26px rgba(0,32,48,.42),inset 0 2px 10px rgba(255,255,255,.55);
     display:grid;place-items:center;color:#5a2e05;padding:0;
@@ -45,7 +45,7 @@
   #dashBtn.on{opacity:1;transform:scale(1);pointer-events:auto}
   #dashBtn:active{transform:scale(.93)}
   #dashBtn.cool{opacity:.45}
-  #dashBtn svg{width:44px;height:44px;filter:drop-shadow(0 2px 0 rgba(255,255,255,.35))}
+  #dashBtn svg{width:34px;height:34px;filter:drop-shadow(0 2px 0 rgba(255,255,255,.35))}
   #toast{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:50%;transform:translate(-50%,-8px);
     background:rgba(8,38,54,.82);border:1px solid rgba(255,255,255,.18);color:#fff;
     padding:9px 18px;border-radius:999px;font-weight:800;font-size:15px;
@@ -83,14 +83,14 @@
   .tiny{font-size:11.5px;color:#8fb9cc;margin-top:14px;line-height:1.6}
 
   /* ---- control pad: same technique and look as the episode-one game ---- */
-  #pad{position:fixed;left:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
-    width:100%;direction:ltr;padding:7px 108px calc(16px + env(safe-area-inset-bottom,0px)) 7px;
+  #pad{position:fixed;left:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;
+    width:100%;direction:ltr;padding:9px 104px calc(13px + env(safe-area-inset-bottom,0px)) 9px;
     opacity:0;pointer-events:none;transition:opacity .35s}
   #pad.on{opacity:1;pointer-events:auto}
   #pad:before{content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(to top,rgba(8,38,54,.92) 58%,rgba(8,38,54,0))}
   .run-key{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
-    min-height:58px;padding:4px 0 6px;border-radius:14px;border:1px solid rgba(255,240,220,.26);
+    min-height:60px;padding:5px 0 7px;border-radius:16px;border:1px solid rgba(255,240,220,.26);
     background:linear-gradient(180deg,#1d4356,#0f2a38);color:#fff4e2;font-family:inherit;font-size:14px;font-weight:800;
     line-height:1;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
     transition:background 90ms linear,transform 90ms linear,border-color 90ms linear}
@@ -109,7 +109,12 @@
     animation:run-shine 5s ease-in-out infinite}
   @keyframes run-shine{0%,70%{left:-60%}86%,to{left:135%}}
   .run-channel:active{opacity:.9}
-  .run-teaser{margin:8px 0 2px;font-size:12px;line-height:1.6;opacity:.72}
+  .run-teaser{margin:12px 0 4px;font-size:15px;line-height:1.5;font-weight:800;color:#ffe9a3;
+    display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:14px;
+    background:linear-gradient(160deg,rgba(255,206,120,.22),rgba(255,160,60,.10));
+    border:1px solid rgba(255,214,140,.55);box-shadow:0 6px 18px -12px #000,0 0 0 1px rgba(255,214,140,.12) inset;
+    text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  .run-teaser .ico{width:20px;height:20px;stroke:#ffd166;vertical-align:0;margin:0}
   .ico{width:15px;height:15px;display:inline-block;vertical-align:-3px;margin-inline-end:5px;
     fill:none;stroke:#ffd166;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   #toast .ico{width:17px;height:17px;vertical-align:-3.5px;margin-inline-end:6px;stroke:#ffd97a}
@@ -131,7 +136,18 @@
   .run-cert-btn{font-family:inherit;font-size:12.5px;padding:8px 16px;border-radius:999px;cursor:pointer;
     border:1px solid rgba(255,210,140,.5);background:#ffd28c2e;color:inherit}
   .run-cert-btn:active{transform:translateY(1px)}
-  .card{max-height:92dvh;overflow:auto;padding-top:30px}
+  .card{max-height:calc(100dvh - 24px);overflow:hidden;padding:22px 18px 18px;display:flex;flex-direction:column;
+    align-items:center;gap:0;justify-content:center}
+  .card.tight{padding:14px 14px 14px}
+  .card.tight .foxwrap{width:96px;height:96px}
+  .card.tight h1{font-size:clamp(22px,6.4vw,28px)}
+  .card.tight .desc{font-size:13px;line-height:1.6;margin:2px 0 8px}
+  .card.tight .stats{margin:2px 0 8px}
+  .card.tight .run-cert{padding:12px 14px;gap:6px;margin-top:8px}
+  .card.tight .run-cert-title{font-size:18px}
+  .card.tight .run-cert-name{margin:2px 0;padding:7px 10px}
+  .card.tight .btn{padding:12px 26px;font-size:17px}
+  #overlay{padding:12px}
 </style>
 </head>
 <body>
@@ -140,6 +156,10 @@
 <div id="hud">
   <div class="side">
     <div class="pill" id="hpPill"></div>
+    <div class="pill" id="stagePill">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9l8-5 8 5v9" fill="none" stroke="#bfe8f7" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 18v-5h6v5" fill="none" stroke="#bfe8f7" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <b id="stageN">1/3</b>
+    </div>
     <div class="pill" id="coinPill">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffca45" stroke="#a86a10" stroke-width="1.6"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="#a86a10" stroke-width="1.5" opacity=".7"/><path d="M12 8.4l1.15 2.4 2.6.34-1.9 1.8.48 2.56L12 14.3l-2.33 1.2.48-2.56-1.9-1.8 2.6-.34z" fill="#a86a10"/></svg>
       <b id="coinN">0</b>
@@ -315,7 +335,12 @@ var sfx = {
 
 // ---------------------------------------------------------------- world ----
 var LIMIT = 420;            // 7:00
-var LEVEL_END = 14100;
+var LEVEL_END = 18200;
+var STAGES = [
+  { from: 0, name: 'الشاطئ' },
+  { from: 6200, name: 'الصخور' },
+  { from: 12400, name: 'الآثار' }
+];
 var SPEED = 300, ACC = 2300, GRAV = 2500, JUMP_V = 1000;
 
 var S = {
@@ -417,7 +442,7 @@ function buildLevel() {
   add('rock', 10060);
   add('crab', 10220, { min: 10120, max: 10380 });
   coinArc(10140, 5, 60, 90);
-  add('piece', 10400, { y: 76 });
+  add('piece', 15200, { y: 76 });
   coinLine(10480, 6, 58);
   add('rock', 10740);
   add('crab', 10900, { min: 10800, max: 11060 });
@@ -442,7 +467,29 @@ function buildLevel() {
   add('rock', 13120);
   coinLine(13200, 5, 60);
   add('crab', 13380, { min: 13280, max: 13520 });
-  add('chest', 13820, { y: 0 });
+  // ---- stage 3: the ruins road to the chest ----
+  coinLine(14000, 6, 58);
+  add('rock', 14260);
+  add('crab', 14420, { min: 14320, max: 14580 });
+  coinArc(14340, 5, 60, 96);
+  add('rock', 14660);
+  add('crab', 14820, { min: 14720, max: 15080 });
+  add('heart', 14900, { y: 98 });
+  coinLine(15080, 6, 58);
+  add('rock', 15460);
+  add('crab', 15620, { min: 15520, max: 15880 });
+  coinArc(15540, 5, 60, 100);
+  add('rock', 15900);
+  add('crab', 16060, { min: 15960, max: 16320 });
+  coinLine(16160, 6, 58);
+  add('rock', 16460);
+  add('crab', 16620, { min: 16520, max: 16880 });
+  coinArc(16540, 6, 58, 104);
+  add('heart', 16700, { y: 100 });
+  add('rock', 16960);
+  coinLine(17040, 5, 58);
+  add('sultan', 17420, { min: 17260, max: 17740 });
+  add('chest', 17900, { y: 0 });
 }
 
 function reset() {
@@ -595,10 +642,10 @@ function openChest(e) {
       life: rand(0.9, 1.7), max: 1.7, size: rand(4, 9), color: i % 3 ? '#ffd34c' : '#fff0b8', g: 780 });
   }
   ring(e.x, 60, 'rgba(255,230,140,.95)', 10, 210, 0.9);
-  // the reward bursts out of the chest and lands on the sand
-  ents.push({ type: 'gem', x: e.x + 8, y: 74, vx: 205, vy: 430, landed: false, alive: true, got: false, t: 0, ph: 1.7 });
-  ents.push({ type: 'crystal', x: e.x + 8, y: 74, vx: 118, vy: 470, landed: false, alive: true, got: false, t: 0, ph: 3.1 });
-  toast('الصندوق فتح! خد الجوهرة والكريستالة', 2.6);
+  // first the big pink gem, alone
+  ents.push({ type: 'gem', x: e.x + 8, y: 74, vx: 190, vy: 430, landed: false, alive: true, got: false, t: 0, ph: 1.7 });
+  S.chestX = e.x;
+  toast('الصندوق فتح! خد الجوهرة', 2.4);
 }
 
 function collectGem(e) {
@@ -611,6 +658,14 @@ function collectGem(e) {
   ring(e.x, e.y + 22, 'rgba(255,150,205,.95)', 6, 90, 0.5);
   floatText(e.x, e.y + 40, '+50', '#ffb6d8', true);
   paintHud();
+  // only now the certificate crystal appears, thrown up out of the chest
+  // the crystal flies out of the chest and lands ahead of him, never behind
+  var cx = S.chestX != null ? S.chestX : e.x;
+  var spawnX = Math.min(LEVEL_END - 60, Math.max(cx, P.x) + P.face * 110);
+  ents.push({ type: 'crystal', x: spawnX, y: 104, vx: P.face * 70, vy: 540, landed: false, alive: true, got: false, t: 0, ph: 3.1 });
+  ring(cx, 70, 'rgba(160,240,255,.9)', 8, 120, 0.7);
+  S.flash = 0.3;
+  setTimeout(function () { toast('الجوهرة معاك! الكريستالة طلعت من الصندوق', 2.6); }, 260);
 }
 function collectCrystal(e) {
   e.got = true;
@@ -706,6 +761,15 @@ function update(dt) {
     }
   } else if (!p.onGround) { p.run += dt * 2; } else { p.run += dt * 2.4; }
 
+  var st = 1;
+  for (var si = 0; si < STAGES.length; si++) if (p.x >= STAGES[si].from) st = si + 1;
+  if (S.mode === 'play' && st !== S.stage) {
+    S.stage = st;
+    toast('المرحلة ' + st + ' — ' + STAGES[st - 1].name, 2.2);
+    S.flash = 0.22;
+    paintHud();
+  }
+
   var camTarget = p.x + p.face * 46;
   cam = lerp(cam, camTarget, 1 - Math.pow(0.0015, dt));
 
@@ -728,6 +792,27 @@ function update(dt) {
         if (e.type === 'coin') collectCoin(e);
         else if (e.type === 'heart') collectHeart(e);
         else collectPiece(e);
+      }
+    } else if (e.type === 'sultan') {
+      if (!e.vx) e.vx = -40;
+      if (Math.abs(dx) < 300 && playing) e.vx = (dx > 0 ? 1 : -1) * 62;
+      else { if (e.x < e.min) e.vx = Math.abs(e.vx); if (e.x > e.max) e.vx = -Math.abs(e.vx); }
+      e.x += e.vx * dt;
+      e.dir = e.vx > 0 ? 1 : -1;
+      if (e.hp == null) e.hp = 2;
+      if (playing) {
+        if (p.dash > 0 && dx * p.face > -20 && Math.abs(dx) < 132 && p.y < 120) {
+          e.hp--;
+          S.shake = Math.max(S.shake, 9);
+          burst(e.x, 34, '#ffd9a0', 10, 220, 5);
+          floatText(e.x, 96, e.hp > 0 ? 'ضربة!' : '', '#ffe9a3', false);
+          if (e.hp <= 0) { killCrab(e); continue; }
+          e.x += p.face * 26;
+        }
+        if (Math.abs(dx) < 64 && p.y < 78) {
+          if (p.dash > 0) { e.hp--; if (e.hp <= 0) { killCrab(e); continue; } }
+          damage(e);
+        }
       }
     } else if (e.type === 'crab') {
       if (!e.vx) e.vx = Math.random() < 0.5 ? -42 : 42;
@@ -1171,38 +1256,86 @@ function drawEntity(e) {
       ctx.moveTo(-18, -34); ctx.quadraticCurveTo(-6, -44, 4, -38); ctx.quadraticCurveTo(-4, -34, -18, -34);
       ctx.fill();
     });
-  } else if (e.type === 'crab') {
-    withWorld(e.x, 0, 1, function () {
-      var d = e.dir || 1;
-      ctx.fillStyle = 'rgba(40,50,40,.22)';
+  } else if (e.type === 'crab' || e.type === 'sultan') {
+    var isS = e.type === 'sultan';
+    withWorld(e.x, 0, isS ? 1.55 : 1, function () {
+      var d2 = e.dir || 1;
+      var walk = e.t * (isS ? 6 : 9) + e.ph;
+      ctx.fillStyle = 'rgba(40,50,40,.24)';
       ctx.beginPath(); ctx.ellipse(0, 2, 30, 8, 0, 0, TAU); ctx.fill();
       ctx.save();
-      ctx.scale(d, 1);
-      var step = Math.sin(S.t * 9 + e.ph) * 3;
-      ctx.strokeStyle = '#a52f1c'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-      for (var i = 0; i < 3; i++) {
-        var lx = -16 + i * 12;
-        ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx - 6, -2 + (i % 2 ? step : -step)); ctx.stroke();
+      ctx.scale(d2, 1);
+      // legs: four per side, two segments each, alternating gait
+      for (var side = -1; side <= 1; side += 2) {
+        for (var i = 0; i < 4; i++) {
+          var ph = walk + i * 0.9 + (side > 0 ? 1.6 : 0);
+          var lift = Math.max(0, Math.sin(ph)) * 3;
+          var swing = Math.cos(ph) * 3.5;
+          var bx = side * (14 + i * 1.5);
+          var by = -12 - i * 1.5;
+          var kx = side * (26 + i * 2) + swing;
+          var ky = -20 - i * 2 - lift;
+          var fx2 = side * (34 + i * 3) + swing * 1.4;
+          var fy2 = -2 - lift * 0.4;
+          ctx.strokeStyle = '#8f2a18'; ctx.lineWidth = 4.6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.lineTo(fx2, fy2); ctx.stroke();
+          ctx.strokeStyle = '#c94a26'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.lineTo(fx2, fy2); ctx.stroke();
+        }
       }
-      ctx.fillStyle = '#d94a26';
-      ctx.beginPath(); ctx.ellipse(0, -18, 24, 16, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ef6a3d';
-      ctx.beginPath(); ctx.ellipse(-3, -22, 18, 11, 0, 0, TAU); ctx.fill();
-      // claws
-      ctx.fillStyle = '#d94a26';
-      ctx.beginPath(); ctx.ellipse(24, -26, 9, 7, -0.5, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(22, -16, 7, 5, 0.4, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-22, -30, 8, 6, 0.5, 0, TAU); ctx.fill();
-      // eyes
-      ctx.fillStyle = '#f2e6d8';
-      ctx.beginPath(); ctx.arc(6, -34, 6, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.arc(-8, -34, 6, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#2a1a12';
-      ctx.beginPath(); ctx.arc(7.5, -34, 2.8, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.arc(-6.5, -34, 2.8, 0, TAU); ctx.fill();
-      // angry brows
-      ctx.strokeStyle = '#7d2312'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(1, -41); ctx.lineTo(11, -38); ctx.moveTo(-3, -41); ctx.lineTo(-13, -38); ctx.stroke();
+      // shell
+      var bob2 = Math.sin(walk * 0.5) * 1.4;
+      ctx.fillStyle = '#b8351d';
+      ctx.beginPath(); ctx.ellipse(0, -20 + bob2, 26, 17, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#e0552c';
+      ctx.beginPath(); ctx.ellipse(-2, -23 + bob2, 23, 14, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f4794a';
+      ctx.beginPath(); ctx.ellipse(-5, -26 + bob2, 14, 8, -0.15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#7e2413'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -20 + bob2, 26, 17, 0, 0, TAU); ctx.stroke();
+      // claws, opening and closing slowly
+      var open = 0.35 + 0.35 * Math.abs(Math.sin(walk * 0.35));
+      for (var cs = 0; cs < 2; cs++) {
+        var dirC = cs === 0 ? 1 : -1;
+        var cxp = dirC * (24 + (isS ? 4 : 0));
+        var cyp = -32 + bob2;
+        ctx.strokeStyle = '#a52f1c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(dirC * 14, -26 + bob2); ctx.lineTo(cxp, cyp); ctx.stroke();
+        ctx.strokeStyle = '#c94a26'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(dirC * 14, -26 + bob2); ctx.lineTo(cxp, cyp); ctx.stroke();
+        ctx.save();
+        ctx.translate(cxp, cyp);
+        ctx.rotate(dirC * 0.25);
+        ctx.fillStyle = '#d94a26';
+        ctx.beginPath(); ctx.ellipse(0, -4 - open * 3, 7.5, 5, -0.5, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 3 + open * 3, 7, 4.5, 0.45, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#7e2413'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(0, -4 - open * 3, 7.5, 5, -0.5, 0, TAU); ctx.stroke();
+        ctx.restore();
+      }
+      // eye stalks
+      for (var es = 0; es < 2; es++) {
+        var ex2 = es === 0 ? 7 : -7;
+        var sway = Math.sin(walk * 0.8 + es) * 1.6;
+        ctx.strokeStyle = '#d94a26'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ex2, -32 + bob2); ctx.lineTo(ex2 + sway, -42 + bob2); ctx.stroke();
+        ctx.fillStyle = '#fdf3e6';
+        ctx.beginPath(); ctx.arc(ex2 + sway, -44 + bob2, 5.4, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#7e2413'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#2a1a12';
+        ctx.beginPath(); ctx.arc(ex2 + sway + 1.2, -44 + bob2, 2.5, 0, TAU); ctx.fill();
+      }
+      if (isS) {
+        // sultan crown
+        ctx.fillStyle = '#ffc94a';
+        ctx.beginPath();
+        ctx.moveTo(-13, -50 + bob2); ctx.lineTo(-13, -60 + bob2); ctx.lineTo(-7, -54 + bob2);
+        ctx.lineTo(0, -63 + bob2); ctx.lineTo(7, -54 + bob2); ctx.lineTo(13, -60 + bob2);
+        ctx.lineTo(13, -50 + bob2); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#a8722a'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#ff5a7a';
+        ctx.beginPath(); ctx.arc(0, -56 + bob2, 2, 0, TAU); ctx.fill();
+      }
       ctx.restore();
     });
   } else if (e.type === 'chest') {
@@ -1415,7 +1548,7 @@ function render() {
   for (i = 0; i < ents.length; i++) {
     var e = ents[i];
     if (e.got || !e.alive) continue;
-    if (e.type === 'rock' || e.type === 'chest' || e.type === 'crab') continue;
+    if (e.type === 'rock' || e.type === 'chest' || e.type === 'crab' || e.type === 'sultan') continue;
     var ex = sx(e.x);
     if (ex < -140 || ex > W + 140) continue;
     drawEntity(e);
@@ -1424,7 +1557,7 @@ function render() {
     var e2 = ents[i];
     if (!e2.alive) continue;
     if (e2.got && e2.type !== 'chest') continue;
-    if (e2.type !== 'rock' && e2.type !== 'chest' && e2.type !== 'crab') continue;
+    if (e2.type !== 'rock' && e2.type !== 'chest' && e2.type !== 'crab' && e2.type !== 'sultan') continue;
     var ex2 = sx(e2.x);
     if (ex2 < -180 || ex2 > W + 180) continue;
     drawEntity(e2);
@@ -1471,6 +1604,7 @@ var lastTime = '';
 function paintHud() {
   $('coinN').textContent = S.coins;
   $('pieceN').textContent = S.pieces + '/3';
+  $('stageN').textContent = (S.stage || 1) + '/' + STAGES.length;
 }
 function paintTime() {
   var txt = fmt(LIMIT - S.elapsed);
@@ -1659,11 +1793,11 @@ function showWin() {
   var line = 'أنا خلّصت جزيرة الكنز';
   var stats = S.coins + ' عملة · ' + S.kills + ' سرطان · ' + fmt(left) + ' وقت فاضل';
   overlay.innerHTML =
-    '<div class="card">' +
+    '<div class="card tight">' +
       '<canvas class="foxwrap" id="winFox"></canvas>' +
       '<div class="kicker">فُتح الصندوق</div>' +
       '<h1 style="font-size:clamp(24px,7.2vw,32px);letter-spacing:0">أحسنت يا فوكسي!</h1>' +
-      '<p class="desc">وصلت للكنز ومعاك قطع الخريطة التلاتة. الجزيرة بقت سرّك انت.</p>' +
+      '<p class="desc">وصلت للكنز ومعاك قطع الخريطة التلاتة.</p>' +
       '<div class="stats">' +
         '<div class="stat"><b>' + S.coins + '</b><span>عملة</span></div>' +
         '<div class="stat"><b>' + S.kills + '</b><span>سرطان</span></div>' +
@@ -1697,7 +1831,7 @@ function showLose() {
     ? 'الوقت خلص والكنز لسه مستني.'
     : 'القلوب خلصت. الصخور والسرطانات وحشين!';
   overlay.innerHTML =
-    '<div class="card">' +
+    '<div class="card tight">' +
       '<canvas class="foxwrap" id="loseFox"></canvas>' +
       '<div class="kicker">المحاولة خلصت</div>' +
       '<h1 style="font-size:clamp(24px,7.2vw,32px);letter-spacing:0">تاني يا فوكسي</h1>' +

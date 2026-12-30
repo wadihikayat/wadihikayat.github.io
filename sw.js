@@ -1,5 +1,5 @@
 /* وادي الحكايات — offline hub */
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CORE_CACHE = 'hub-core-' + VERSION;
 const GAME_CACHE = 'hub-games-' + VERSION;
 const FONT_CACHE = 'hub-fonts-' + VERSION;
@@ -140,9 +140,8 @@ self.addEventListener('fetch', (event) => {
   if (!sameOrigin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(isCore(request.url)
-      ? staleWhileRevalidate(request, CORE_CACHE, true)
-      : staleWhileRevalidate(request, GAME_CACHE, false));
+    // network first everywhere: a new hub or game build always lands on the next load
+    event.respondWith(networkFirst(request, isCore(request.url) ? CORE_CACHE : GAME_CACHE, 4000));
     return;
   }
 

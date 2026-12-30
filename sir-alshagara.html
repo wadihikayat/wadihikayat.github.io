@@ -738,13 +738,30 @@ function update(dt) {
       if (m.x < m.min) { m.x = m.min; m.dir = 1; }
       if (m.x > m.max) { m.x = m.max; m.dir = -1; }
     } else if (m.type === 'boar' || m.type === 'wolf' || m.type === 'cobra') {
-      if (m.pause > 0) { m.pause -= dt; }
+      // every walker: patrol, then wind up and lunge at the fox when he comes near
+      if (m.chL === undefined) { m.chL = 0; m.chW = 0; m.chT = 0; m.chDir = m.dir; }
+      var walkSp = m.type === 'wolf' ? 78 : m.type === 'cobra' ? 66 : 62;
+      var nearSp = m.type === 'wolf' ? 122 : m.type === 'cobra' ? 104 : 96;
+      var lungeSp = m.type === 'wolf' ? 250 : m.type === 'cobra' ? 195 : 215;
+      var restP = m.type === 'wolf' ? 0.7 : m.type === 'cobra' ? 0.8 : 0.9;
+      m.chT -= dt;
+      var foxNear = playing && Math.abs(p.x - m.x) < 260 && Math.abs(p.y - m.y) < 140;
+      if (m.chW > 0) {
+        m.chW -= dt; m.dir = m.chDir;                     // wind-up: hold still, eyes on the fox
+        if (m.chW <= 0) m.chL = 0.44;
+      } else if (m.chL > 0) {
+        m.chL -= dt;
+        m.x += m.chDir * lungeSp * dt;                    // the charge itself
+        if (m.x <= m.min || m.x >= m.max) { m.x = clamp(m.x, m.min, m.max); m.chL = 0; m.chT = 1.2; }
+      } else if (foxNear && m.chT <= 0) {
+        m.chDir = p.x < m.x ? -1 : 1; m.dir = m.chDir;
+        m.pause = 0; m.chW = 0.24; m.chT = 1.7;
+      } else if (m.pause > 0) { m.pause -= dt; }
       else {
         var near2 = Math.abs(p.x - m.x) < 230 && playing;
-        var bsp = m.type === 'wolf' ? (near2 ? 122 : 78) : m.type === 'cobra' ? (near2 ? 104 : 66) : (near2 ? 96 : 62);
-        m.x += m.dir * bsp * dt;
-        if (m.x < m.min) { m.x = m.min; m.dir = 1; m.pause = m.type === 'wolf' ? 0.7 : m.type === 'cobra' ? 0.8 : 0.9; }
-        if (m.x > m.max) { m.x = m.max; m.dir = -1; m.pause = m.type === 'wolf' ? 0.7 : m.type === 'cobra' ? 0.8 : 0.9; }
+        m.x += m.dir * (near2 ? nearSp : walkSp) * dt;
+        if (m.x < m.min) { m.x = m.min; m.dir = 1; m.pause = restP; }
+        if (m.x > m.max) { m.x = m.max; m.dir = -1; m.pause = restP; }
       }
     } else {
       var sp2 = m.type === 'spider' ? 62 : m.type === 'beetle' ? 34 : 48;

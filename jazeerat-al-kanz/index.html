@@ -115,6 +115,14 @@
     border:1px solid rgba(255,214,140,.55);box-shadow:0 6px 18px -12px #000,0 0 0 1px rgba(255,214,140,.12) inset;
     text-shadow:0 1px 0 rgba(0,0,0,.35)}
   .run-teaser .ico{width:20px;height:20px;stroke:#ffd166;vertical-align:0;margin:0}
+  .run-teaser.end{margin:14px 0 10px;font-size:19px;line-height:1.4;font-weight:900;color:#fff6d0;
+    padding:13px 16px;border-radius:16px;border:2px solid #ffd166;
+    background:linear-gradient(160deg,rgba(255,214,120,.44),rgba(255,150,50,.24));
+    text-shadow:0 0 12px rgba(255,214,120,.7),0 1px 0 rgba(0,0,0,.45);
+    animation:teaser-glow 2.2s ease-in-out infinite}
+  .run-teaser.end .ico{width:23px;height:23px;stroke:#ffe08a;stroke-width:1.9}
+  @keyframes teaser-glow{0%,100%{box-shadow:0 0 16px -6px rgba(255,209,102,.5),0 10px 22px -14px #000}
+    50%{box-shadow:0 0 30px 2px rgba(255,209,102,.8),0 10px 22px -14px #000}}
   .ico{width:15px;height:15px;display:inline-block;vertical-align:-3px;margin-inline-end:5px;
     fill:none;stroke:#ffd166;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   #toast .ico{width:17px;height:17px;vertical-align:-3.5px;margin-inline-end:6px;stroke:#ffd97a}
@@ -1639,6 +1647,7 @@ function drawTitleFox(canvas, frame) {
 var CHANNEL = 'https://www.youtube.com/@wadihikayat';
 var CHANNEL_HTML = '<a class="run-channel" href="' + CHANNEL + '" target="_blank" rel="noopener noreferrer">شوف الحلقة الجديدة</a>';
 var TEASER = '<p class="run-teaser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16v9.5a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><path d="M3 7.2h18v3.3H3z"/><path d="M12 7.2V21"/><path d="M12 7.2S10.6 3.6 8.4 3.6a2.1 2.1 0 000 4.2z"/><path d="M12 7.2s1.4-3.6 3.6-3.6a2.1 2.1 0 010 4.2z"/></svg>في مفاجأة مستنياك في آخر اللعبة</p>';
+var TEASER_END = TEASER.replace('class="run-teaser"','class="run-teaser end"');
 
 // ---------- certificate (same artwork as the episode-one game) ----------
 var CERT_KEY = 'fox-cert-name';
@@ -1813,8 +1822,8 @@ function showWin() {
           '<button type="button" class="run-cert-btn" id="certShare">شارك</button>' +
         '</div>' +
       '</div>' +
-      '<button class="btn" id="againBtn" style="margin-top:16px">العب تاني</button>' +
-      '' +
+      '<button class="btn" id="againBtn" style="margin-top:14px">العب تاني</button>' +
+      TEASER_END +
       CHANNEL_HTML +
     '</div>';
   drawTitleFox($('winFox'), 8);

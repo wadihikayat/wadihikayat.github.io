@@ -60,7 +60,7 @@ p{line-height:1.65;margin:6px 0 10px;font-size:13.5px}
 .run-cert-name{box-sizing:border-box;width:100%;margin:4px 0 2px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,210,140,.45);background:#00000047;color:#fff;font-family:inherit;font-size:15px;text-align:center}
 .run-cert-name::placeholder{color:#ffffff73}
 .run-channel{position:relative;overflow:hidden;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:14px auto 0;padding:15px 34px;border-radius:999px;border:1px solid rgba(255,255,255,.30);background:linear-gradient(160deg,#ff4b3a,#c31a12);color:#fff;font-family:inherit;font-size:17px;line-height:1.35;font-weight:900;letter-spacing:.2px;text-decoration:none;box-shadow:0 14px 26px -12px #c81e14cc,0 0 0 1px rgba(255,255,255,.14) inset,0 0 18px -6px rgba(255,90,70,.55)}
-.run-channel:before{content:"\25B6";font-size:13px;opacity:.95}
+.run-channel .playmark{width:16px;height:16px;flex:0 0 auto;display:block}
 .run-channel:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skew(-18deg);animation:run-shine 5s ease-in-out infinite}
 @keyframes run-shine{0%,70%{left:-60%}86%,to{left:135%}}
 .run-channel:active{opacity:.9}
@@ -1697,8 +1697,8 @@ function monSnake(m, atk, wk, dying) {
   }
   for (var i = 0; i < n; i++) {
     var q = pts[i];
-    ctx.fillStyle = i % 2 ? '#3d7a37' : '#498b40';
-    ctx.beginPath(); ctx.arc(q[0], q[1], q[2] + 1.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#22481f';
+    ctx.beginPath(); ctx.arc(q[0], q[1], q[2] + 1.6, 0, TAU); ctx.fill();
   }
   for (var i = 0; i < n; i++) {
     var q = pts[i];
@@ -1714,8 +1714,8 @@ function monSnake(m, atk, wk, dying) {
     ctx.lineTo(q[0] + 3, q[1] - q[2] * 0.6);
     ctx.closePath(); ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(214,232,170,.5)';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = 'rgba(226,240,186,.72)';
+  ctx.lineWidth = 3;
   ctx.beginPath();
   for (var i = 0; i < n; i++) {
     var q = pts[i];
@@ -1729,7 +1729,14 @@ function monSnake(m, atk, wk, dying) {
   ctx.fillStyle = '#4f9346';
   ctx.strokeStyle = '#2c5c28';
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(4, -1.6, 14.5, 9.2, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-8, -1.6);
+  ctx.quadraticCurveTo(-2, -11, 9, -10);
+  ctx.quadraticCurveTo(20, -9, 22.5, -2.4);
+  ctx.quadraticCurveTo(20, 5.6, 8, 6.2);
+  ctx.quadraticCurveTo(-3, 6.6, -8, -1.6);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
   ctx.save();
   ctx.rotate(dying ? 0.3 : 0.1 + atk * 0.45);
   ctx.fillStyle = '#3f7c37';
@@ -1912,8 +1919,14 @@ function monBeetle(m, atk, wk, dying) {
     ctx.ellipse(-2, -16, 19 - r * 3.6, 12.4 - r * 2.2, -0.05, 0.5, 2.1);
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(255,225,170,.28)';
-  ctx.beginPath(); ctx.ellipse(-6, -22, 8.6, 3.4, -0.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,235,190,.4)';
+  ctx.beginPath(); ctx.ellipse(-7, -23, 10, 3.8, -0.18, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,214,150,.5)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(-2, -16, 18.4, 11.4, -0.05, 3.4, 5.9); ctx.stroke();
+  ctx.strokeStyle = '#1d1006';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-22, -12.5); ctx.lineTo(16, -12.9); ctx.stroke();
   // pronotum
   ctx.fillStyle = '#4a2c10';
   ctx.beginPath(); ctx.ellipse(16, -17.5, 9.4, 9.8, 0.1, 0, TAU); ctx.fill();
@@ -2526,7 +2539,9 @@ function startGame(how) {
 
 // ---------- the channel block, same as the other games ----------
 var CHANNEL = 'https://www.youtube.com/@wadihikayat';
-var CHANNEL_HTML = '<a class="run-channel" href="' + CHANNEL + '" target="_blank" rel="noopener noreferrer">شوف الحلقة الجديدة</a>';
+var CHANNEL_HTML = '<a class="run-channel" href="' + CHANNEL + '" target="_blank" rel="noopener noreferrer">' +
+  '<svg class="playmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.4c0-.9 1-1.4 1.7-.9l9 6.6c.6.4.6 1.3 0 1.7l-9 6.6c-.7.5-1.7 0-1.7-.9z" fill="#fff"/></svg>' +
+  'شوف الحلقة الجديدة</a>';
 var TEASER_END = '<p class="run-teaser end"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16v9.5a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><path d="M3 7.2h18v3.3H3z"/><path d="M12 7.2V21"/><path d="M12 7.2S10.6 3.6 8.4 3.6a2.1 2.1 0 000 4.2z"/><path d="M12 7.2s1.4-3.6 3.6-3.6a2.1 2.1 0 010 4.2z"/></svg>في مفاجأة مستنياك في آخر اللعبة</p>';
 var CERT_KEY = 'fox-cert-name';
 function certName() { try { return localStorage.getItem(CERT_KEY) || ''; } catch (e) { return ''; } }

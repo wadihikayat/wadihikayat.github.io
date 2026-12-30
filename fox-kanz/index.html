@@ -110,6 +110,9 @@
   @keyframes run-shine{0%,70%{left:-60%}86%,to{left:135%}}
   .run-channel:active{opacity:.9}
   .run-teaser{margin:8px 0 2px;font-size:12px;line-height:1.6;opacity:.72}
+  .ico{width:15px;height:15px;display:inline-block;vertical-align:-3px;margin-inline-end:5px;
+    fill:none;stroke:#ffd166;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #toast .ico{width:17px;height:17px;vertical-align:-3.5px;margin-inline-end:6px;stroke:#ffd97a}
   /* certificate */
   .run-cert{box-sizing:border-box;position:relative;width:100%;max-width:420px;margin:14px auto 0;display:flex;flex-direction:column;
     align-items:center;justify-content:flex-start;gap:10px;padding:22px 18px;border-radius:20px;
@@ -520,7 +523,7 @@ function ring(x, y, color, r0, r1, life) {
 }
 function toast(msg, secs) {
   var el = $('toast');
-  el.textContent = msg; el.classList.add('show');
+  el.innerHTML = msg; el.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(function () { el.classList.remove('show'); }, (secs || 1.9) * 1000);
 }
@@ -1501,7 +1504,7 @@ function drawTitleFox(canvas, frame) {
 
 var CHANNEL = 'https://www.youtube.com/@wadihikayat';
 var CHANNEL_HTML = '<a class="run-channel" href="' + CHANNEL + '" target="_blank" rel="noopener noreferrer">شوف الحلقة الجديدة</a>';
-var TEASER = '<p class="run-teaser">🎁 في مفاجأة مستنياك في آخر اللعبة</p>';
+var TEASER = '<p class="run-teaser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16v9.5a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><path d="M3 7.2h18v3.3H3z"/><path d="M12 7.2V21"/><path d="M12 7.2S10.6 3.6 8.4 3.6a2.1 2.1 0 000 4.2z"/><path d="M12 7.2s1.4-3.6 3.6-3.6a2.1 2.1 0 010 4.2z"/></svg>في مفاجأة مستنياك في آخر اللعبة</p>';
 
 // ---------- certificate (same artwork as the episode-one game) ----------
 var CERT_KEY = 'fox-cert-name';
@@ -1640,7 +1643,7 @@ function startGame() {
   dashBtn.classList.add('on');
   pad.classList.add('on');
   paintHud(); paintHearts(false); paintTime();
-  toast('يلا يا فوكسي! 🗺️', 1.8);
+  toast('<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>يلا يا فوكسي!', 1.8);
 }
 
 function showWin() {

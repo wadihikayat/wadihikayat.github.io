@@ -461,9 +461,9 @@ function buildStage() {
   paintStats(false); paintTime(); paintObjective();
 }
 
-function resetGame(fromStage) {
+function resetGame(fromStage, keepDraw) {
   S.stage = 0; S.elapsed = 0; S.hearts = S.maxHearts; S.kills = 0;
-  heartLevels = drawHeartLevels(fromStage || 0);
+  if (!keepDraw) heartLevels = drawHeartLevels(fromStage || 0);
   S.shake = 0; S.redFlash = 0; S.flash = 0; S.hitStop = 0;
   fox = newFox();
   buildStage();
@@ -693,10 +693,13 @@ function update(dt) {
   p.trail = p.trail.filter(function (q) { return q.t > 0; });
 
   if (p.y > H + 80 && S.mode === 'play') {
-    var back = st.plats[S.lastPlat] || st.plats[0];
-    p.x = back.x + back.w / 2;
-    p.y = GY - back.drop;
+    // a fall is a death: he starts the level again from its opening, never mid-level
+    var first = st.plats[0];
+    p.x = first.x + 80;
+    p.y = GY - first.drop;
     p.vy = 0; p.vx = 0; p.on = true;
+    S.lastPlat = 0;
+    S.cam = clamp(p.x - W * 0.35, 0, Math.max(0, st.len - W * 0.9));
     if (p.inv <= 0) hurt();
     p.inv = 1.6;
   }
@@ -2908,10 +2911,10 @@ function showTitle() {
   b0.addEventListener('click', function () { audioInit(); startGame(far > 0 ? 'stage' : 'new'); });
 }
 
-function startGame(how) {
+function startGame(how, keepDraw) {
   audioInit();
-  var keep = how === 'stage' ? S.stage : (how === 'new' ? 0 : loadFurthest());
-  resetGame(keep);
+  var keep = how === 'stage' ? Math.max(S.stage, loadFurthest()) : (how === 'new' ? 0 : loadFurthest());
+  resetGame(keep, keepDraw);
   if (how === 'new') saveFurthest(0);
   if (keep > 0) { S.stage = Math.min(keep, STAGES.length - 1); buildStage(); }
   S.mode = 'play';
@@ -3170,7 +3173,7 @@ function finish(byTime) {
     certBlock +
     '<button class="start" id="again">' + (won ? 'العب من جديد' : 'أعد المرحلة') + '</button>';
   card.classList.toggle('tight', won);
-  $('again').addEventListener('click', function () { startGame(won ? 'new' : 'stage'); });
+  $('again').addEventListener('click', function () { startGame(won ? 'new' : 'stage', !won); });
   var nm = $('certName');
   if (nm) nm.addEventListener('input', function () { setCertName(nm.value); });
   if ($('certDl')) $('certDl').addEventListener('click', certDownload);

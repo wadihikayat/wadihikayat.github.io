@@ -121,7 +121,7 @@ p{line-height:1.65;margin:6px 0 10px;font-size:13.5px}
  <div class="panel" id="objective">المهمة: اجمع البلورات وافتح سر الشجرة</div>
  <div class="panel" id="timer">07:00</div>
 </div>
-<div id="build">v41</div>
+<div id="build">v42</div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-key="left" aria-label="شمال">◀︎</button><button class="ctrl" data-key="right" aria-label="يمين">▶︎</button></div>
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="dash" aria-label="اندفاع">✦</button></div>
@@ -755,20 +755,20 @@ function update(dt) {
       if (m.chL === undefined) { m.chL = 0; m.chW = 0; m.chT = 0; m.chDir = m.dir; }
       var walkSp = m.type === 'wolf' ? 78 : m.type === 'cobra' ? 66 : 62;
       var nearSp = m.type === 'wolf' ? 122 : m.type === 'cobra' ? 104 : 96;
-      var lungeSp = m.type === 'wolf' ? 200 : m.type === 'cobra' ? 155 : 175;
+      var lungeSp = m.type === 'wolf' ? 160 : m.type === 'cobra' ? 125 : 140;
       var restP = m.type === 'wolf' ? 0.7 : m.type === 'cobra' ? 0.8 : 0.9;
       m.chT -= dt;
       var foxNear = playing && Math.abs(p.x - m.x) < 260 && Math.abs(p.y - m.y) < 140;
       if (m.chW > 0) {
         m.chW -= dt; m.dir = m.chDir;                     // wind-up: hold still, eyes on the fox
-        if (m.chW <= 0) m.chL = 0.5;
+        if (m.chW <= 0) m.chL = 0.6;
       } else if (m.chL > 0) {
         m.chL -= dt;
         m.x += m.chDir * lungeSp * dt;                    // the charge itself
         if (m.x <= m.min || m.x >= m.max) { m.x = clamp(m.x, m.min, m.max); m.chL = 0; m.chT = 1.2; }
       } else if (foxNear && m.chT <= 0) {
         m.chDir = p.x < m.x ? -1 : 1; m.dir = m.chDir;
-        m.pause = 0; m.chW = 0.36; m.chT = 1.9;
+        m.pause = 0; m.chW = 0.5; m.chT = 2.2;
       } else if (m.pause > 0) { m.pause -= dt; }
       else {
         var near2 = Math.abs(p.x - m.x) < 230 && playing;

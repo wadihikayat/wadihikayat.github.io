@@ -419,7 +419,7 @@ function buildMons() {
   mons = st.mons.map(function (m, i) {
     var p = st.plats[m[2]];
     return { type: m[0], art: m[3] || m[0], x: m[1], y: platTop(p), plat: m[2], dir: i % 2 ? -1 : 1,
-      min: p.x + 30, max: p.x + p.w - 30, alive: true, ph: i * 1.7, t: 0, hop: 0, hp: 1, dead: 0, rot: 0, dvx: 0, dvy: 0, spin: 0 };
+      min: p.x + 30, max: p.x + p.w - 30, alive: true, ph: i * 1.7, t: 0, hop: 0, hp: 2, dead: 0, hurtT: 0, rot: 0, dvx: 0, dvy: 0, spin: 0 };
   });
 }
 
@@ -618,6 +618,12 @@ function surfaceAt(x, prevY, y) {
     if (x + FOOT < p.x || x - FOOT > p.x + p.w) continue;
     if (prevY <= top + 2 && y >= top) { if (best === null || top < best) best = top; }
   }
+  var pb = propBodies();
+  for (var k = 0; k < pb.length; k++) {
+    var b = pb[k];
+    if (x + FOOT * 0.45 < b.x0 || x - FOOT * 0.45 > b.x1) continue;
+    if (prevY <= b.topY + 2 && y >= b.topY) { if (best === null || b.topY < best) best = b.topY; }
+  }
   return best;
 }
 function platformUnder(x) {
@@ -689,6 +695,16 @@ function update(dt) {
       else if (prevX - FOOT >= sp.x + sp.w - 1) { p.x = sp.x + sp.w + FOOT; p.vx = Math.max(0, p.vx); }
     }
   }
+  // the props are solid: standing below one of them, the fox is stopped by its side
+  var pbw = propBodies();
+  for (var k3 = 0; k3 < pbw.length; k3++) {
+    var b3 = pbw[k3];
+    if (p.y <= b3.topY + 6 || p.y > b3.top + 210) continue;
+    if (p.x + FOOT > b3.x0 && p.x - FOOT < b3.x1) {
+      if (prevX + FOOT <= b3.x0 + 1) { p.x = b3.x0 - FOOT; p.vx = Math.min(0, p.vx); }
+      else if (prevX - FOOT >= b3.x1 - 1) { p.x = b3.x1 + FOOT; p.vx = Math.max(0, p.vx); }
+    }
+  }
   if (p.x < 24) { p.x = 24; p.vx = Math.max(0, p.vx); }
   var wall = S.gateOn ? st.len : st.len - 20;
   if (p.x > wall) { p.x = wall; p.vx = Math.min(0, p.vx); }
@@ -735,6 +751,7 @@ function update(dt) {
     }
     if (!m.alive) continue;
     m.t += dt;
+    if (m.hurtT > 0) m.hurtT = Math.max(0, m.hurtT - dt);
     if (m.type === 'wasp') {
       m.x += m.dir * 55 * dt;
       if (m.x < m.min) { m.x = m.min; m.dir = 1; }
@@ -786,12 +803,28 @@ function update(dt) {
     }
     if (!playing) continue;
     var dx = p.x - m.x, dy = (p.y - 26) - m.y;
-    // coming down on its head kills it and bounces the fox off
+    // coming down on its head hurts it and bounces the fox off: it takes two
+    // stomps to kill, so the first one knocks it back and makes it flash
     if (p.vy > 70 && p.y < m.y - 12 && p.y > m.y - 100 && Math.abs(dx) < 48) {
-      killMon(m);
-      p.vy = -580; p.on = false;
-      S.shake = Math.max(S.shake, 7);
-      fx.push({ k: 'ring', x: m.x, y: m.y - 18, t: 0, life: 0.3, r0: 6, r1: 54, c: '255,235,200' });
+      if (m.hp > 1) {
+        m.hp--;
+        m.hurtT = 0.5;
+        m.x = clamp(m.x + (p.x < m.x ? 30 : -30), m.min, m.max);
+        p.vy = -560; p.on = false;
+        S.shake = Math.max(S.shake, 6);
+        sfx.land();
+        fx.push({ k: 'ring', x: m.x, y: m.y - 18, t: 0, life: 0.3, r0: 6, r1: 54, c: '255,180,180' });
+        for (var hi = 0; hi < 8; hi++) {
+          var ha = rand(0, TAU), hv = rand(60, 180);
+          dust.push({ x: m.x, y: m.y - 26, vx: Math.cos(ha) * hv, vy: Math.sin(ha) * hv - 60,
+            r: rand(1.6, 3.4), life: rand(.25, .5), a: 1, c: '255,190,190' });
+        }
+      } else {
+        killMon(m);
+        p.vy = -580; p.on = false;
+        S.shake = Math.max(S.shake, 7);
+        fx.push({ k: 'ring', x: m.x, y: m.y - 18, t: 0, life: 0.3, r0: 6, r1: 54, c: '255,235,200' });
+      }
       continue;
     }
     var near = Math.abs(dx) < 78 && Math.abs(dy) < 66;
@@ -1026,6 +1059,7 @@ function bgStrip(im, parallax, y, h) {
 // gaps between platforms stay open pit. If an image fails to load the game falls
 // back to the drawn backdrop, so the flat look is always one publish away.
 var FR = { sky: new Image(), far: new Image(), trees: new Image(), gnd: new Image(), props: new Image(),
+  tree: new Image(), chest: new Image(),
            ok: {}, ready: false };
 
 function frCheck() { FR.ready = !!(FR.ok.sky && FR.ok.far && FR.ok.trees && FR.ok.gnd); }
@@ -1040,6 +1074,8 @@ frLoad('far', 'forest-far.png');
 frLoad('trees', 'forest-trees.png');
 frLoad('gnd', 'forest-ground.png');
 frLoad('props', 'forest-props.png');
+frLoad('tree', 'magic-tree.png');
+frLoad('chest', 'chest.png');
 
 var FR_GRASS = 0.5554;      // where the grass line sits inside the ground strip
 var FR_TREEBASE = 0.9681;   // where the trunks meet the ground inside the trees band
@@ -1137,18 +1173,37 @@ function frGround() {
   if (FR.ok.props) frProps();
 }
 
-function frProps() {
-  var plats = stage().plats, im = FR.props;
+// The boulder, the angular rock and the bush stand on the ledge they decorate.
+// One helper decides where each one sits, so the drawing and the solid body can
+// never drift apart: whatever the player sees is what the fox stands on.
+function propBodies() {
+  var plats = stage().plats, out = [];
   for (var i = 1; i < plats.length; i++) {
-    var p = plats[i], x = p.x - S.cam, top = GY - p.drop;
-    if (x + p.w < -140 || x > W + 140) continue;
+    var p = plats[i];
     var pr = FR_PROP[(i + S.stage) % FR_PROP.length];
     var dw = H * pr.size, dh = dw * pr.h / pr.w;
-    var px = x + p.w * 0.72;
-    if (px + dw / 2 > x + p.w - 8) px = x + p.w - 8 - dw / 2;
-    if (px - dw / 2 < x + 8) px = x + 8 + dw / 2;
-    // planted a little into the grass, so it reads as scenery and not as a step
-    ctx.drawImage(im, pr.x, pr.y, pr.w, pr.h, px - dw / 2, top - dh + dh * 0.07, dw, dh);
+    var px = p.x + p.w * 0.72;
+    if (px + dw / 2 > p.x + p.w - 8) px = p.x + p.w - 8 - dw / 2;
+    if (px - dw / 2 < p.x + 8) px = p.x + 8 + dw / 2;
+    var top = GY - p.drop;
+    out.push({
+      px: px, dw: dw, dh: dh, top: top, pr: pr, plat: i,
+      // planted a little into the grass, so it reads as scenery and not as a step
+      artTop: top - dh + dh * 0.07,
+      // the solid part: the visible rock, a touch narrower than its picture, so the
+      // fox never stands on the empty corner of a bounding box
+      x0: px - dw * 0.40, x1: px + dw * 0.40, topY: top - dh * 0.86
+    });
+  }
+  return out;
+}
+
+function frProps() {
+  var b = propBodies(), im = FR.props;
+  for (var i = 0; i < b.length; i++) {
+    var pr = b[i], x = pr.px - S.cam;
+    if (x + pr.dw / 2 < -140 || x - pr.dw / 2 > W + 140) continue;
+    ctx.drawImage(im, pr.pr.x, pr.pr.y, pr.pr.w, pr.pr.h, x - pr.dw / 2, pr.artTop, pr.dw, pr.dh);
   }
 }
 
@@ -1717,50 +1772,57 @@ function drawGiantTree() {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.18)';
   ctx.beginPath(); ctx.ellipse(tx, gy + 2, 130, 18, 0, 0, TAU); ctx.fill();
-  // trunk
-  var tg = ctx.createLinearGradient(tx - 90, 0, tx + 90, 0);
-  tg.addColorStop(0, '#3a2616');
-  tg.addColorStop(0.4, '#6b4a2c');
-  tg.addColorStop(0.62, '#7d5733');
-  tg.addColorStop(1, '#33200f');
-  ctx.fillStyle = tg;
-  ctx.beginPath();
-  ctx.moveTo(tx - 96, gy);
-  ctx.bezierCurveTo(tx - 74, gy - 120, tx - 66, gy - 220, tx - 58, gy - 300);
-  ctx.lineTo(tx + 52, gy - 300);
-  ctx.bezierCurveTo(tx + 60, gy - 210, tx + 72, gy - 110, tx + 96, gy);
-  ctx.closePath();
-  ctx.fill();
-  // bark
-  ctx.strokeStyle = 'rgba(28,16,8,.35)';
-  ctx.lineWidth = 3;
-  for (var b = 0; b < 6; b++) {
+  if (FR.ok.tree) {
+    // the rendered tree, seated on the ground line at the same height the drawn
+    // one had, so the goal landmark keeps its size next to the fox
+    var th = 560, tw = th * FR.tree.width / FR.tree.height;
+    ctx.drawImage(FR.tree, tx - tw / 2, gy - th + 8, tw, th);
+  } else {
+    // trunk
+    var tg = ctx.createLinearGradient(tx - 90, 0, tx + 90, 0);
+    tg.addColorStop(0, '#3a2616');
+    tg.addColorStop(0.4, '#6b4a2c');
+    tg.addColorStop(0.62, '#7d5733');
+    tg.addColorStop(1, '#33200f');
+    ctx.fillStyle = tg;
     ctx.beginPath();
-    ctx.moveTo(tx - 60 + b * 22, gy - 10);
-    ctx.quadraticCurveTo(tx - 54 + b * 22, gy - 150, tx - 46 + b * 20, gy - 290);
-    ctx.stroke();
-  }
-  // roots
-  ctx.strokeStyle = '#4a2f19';
-  ctx.lineWidth = 13;
-  ctx.lineCap = 'round';
-  [-1, 1].forEach(function (d) {
-    ctx.beginPath();
-    ctx.moveTo(tx + d * 40, gy - 8);
-    ctx.quadraticCurveTo(tx + d * 86, gy - 2, tx + d * 118, gy + 6);
-    ctx.stroke();
-  });
-  // canopy: big domes of real leaf texture
-  var gTex = canopyTex('g' + S.stage, st.tree[0], 320);
-  var gTex2 = canopyTex('g2' + S.stage, st.tree[1], 320);
-  var domes = [
-    [-190, -300, 230, gTex], [-60, -330, 260, gTex2], [80, -320, 240, gTex],
-    [200, -290, 210, gTex2], [-120, -380, 190, gTex2], [40, -400, 180, gTex],
-    [160, -370, 165, gTex]
-  ];
-  for (var i = 0; i < domes.length; i++) {
-    var d = domes[i];
-    ctx.drawImage(d[3], tx + d[0] - d[2] / 2, gy + d[1] - d[2] / 2, d[2], d[2]);
+    ctx.moveTo(tx - 96, gy);
+    ctx.bezierCurveTo(tx - 74, gy - 120, tx - 66, gy - 220, tx - 58, gy - 300);
+    ctx.lineTo(tx + 52, gy - 300);
+    ctx.bezierCurveTo(tx + 60, gy - 210, tx + 72, gy - 110, tx + 96, gy);
+    ctx.closePath();
+    ctx.fill();
+    // bark
+    ctx.strokeStyle = 'rgba(28,16,8,.35)';
+    ctx.lineWidth = 3;
+    for (var b = 0; b < 6; b++) {
+      ctx.beginPath();
+      ctx.moveTo(tx - 60 + b * 22, gy - 10);
+      ctx.quadraticCurveTo(tx - 54 + b * 22, gy - 150, tx - 46 + b * 20, gy - 290);
+      ctx.stroke();
+    }
+    // roots
+    ctx.strokeStyle = '#4a2f19';
+    ctx.lineWidth = 13;
+    ctx.lineCap = 'round';
+    [-1, 1].forEach(function (d) {
+      ctx.beginPath();
+      ctx.moveTo(tx + d * 40, gy - 8);
+      ctx.quadraticCurveTo(tx + d * 86, gy - 2, tx + d * 118, gy + 6);
+      ctx.stroke();
+    });
+    // canopy: big domes of real leaf texture
+    var gTex = canopyTex('g' + S.stage, st.tree[0], 320);
+    var gTex2 = canopyTex('g2' + S.stage, st.tree[1], 320);
+    var domes = [
+      [-190, -300, 230, gTex], [-60, -330, 260, gTex2], [80, -320, 240, gTex],
+      [200, -290, 210, gTex2], [-120, -380, 190, gTex2], [40, -400, 180, gTex],
+      [160, -370, 165, gTex]
+    ];
+    for (var i = 0; i < domes.length; i++) {
+      var d = domes[i];
+      ctx.drawImage(d[3], tx + d[0] - d[2] / 2, gy + d[1] - d[2] / 2, d[2], d[2]);
+    }
   }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -2802,6 +2864,11 @@ function drawMon(m) {
   } else {
     ctx.translate(x, m.y + (m.type === 'wasp' ? Math.sin(S.t * 3 + m.ph) * 2.6 : 0));
   }
+  if (!dying && m.hurtT > 0) {
+    // hurt: a fast flicker and a squash, so a stomp that did not kill reads as a hit
+    ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(m.hurtT * 34));
+    ctx.scale(1.14, 0.86);
+  }
   ctx.scale(m.dir >= 0 ? 1 : -1, 1);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -2947,57 +3014,63 @@ function drawChest() {
     ctx.restore();
   }
 
-  // body
-  var bg2 = ctx.createLinearGradient(0, -bh, 0, 0);
-  bg2.addColorStop(0, '#9a6329');
-  bg2.addColorStop(1, '#6d3f16');
-  ctx.fillStyle = bg2;
-  ctx.strokeStyle = '#3a2110';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.roundRect(-bw, -bh, bw * 2, bh, 5);
-  ctx.fill(); ctx.stroke();
-  // planks
-  ctx.strokeStyle = 'rgba(58,33,16,.45)';
-  ctx.lineWidth = 1.4;
-  for (var pl = 1; pl < 3; pl++) {
-    ctx.beginPath(); ctx.moveTo(-bw + 2, -bh + pl * (bh / 3)); ctx.lineTo(bw - 2, -bh + pl * (bh / 3)); ctx.stroke();
-  }
-  // metal bands
-  ctx.fillStyle = '#c9a24a';
-  ctx.strokeStyle = '#7d5f1f';
-  ctx.lineWidth = 1.2;
-  [-bw + 8, bw - 14].forEach(function (bx) {
-    ctx.beginPath(); ctx.roundRect(bx, -bh, 6, bh, 2); ctx.fill(); ctx.stroke();
-  });
-  // lock plate
-  ctx.fillStyle = '#e0bb5c';
-  ctx.beginPath(); ctx.roundRect(-6, -bh + 6, 12, 13, 3); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#3a2110';
-  ctx.beginPath(); ctx.arc(0, -bh + 13, 2, 0, TAU); ctx.fill();
+  if (FR.ok.chest) {
+    // the rendered chest, kept at the size the drawn one had
+    var chh = 74, chw = chh * FR.chest.width / FR.chest.height;
+    ctx.drawImage(FR.chest, -chw / 2, -chh, chw, chh);
+  } else {
+    // body
+    var bg2 = ctx.createLinearGradient(0, -bh, 0, 0);
+    bg2.addColorStop(0, '#9a6329');
+    bg2.addColorStop(1, '#6d3f16');
+    ctx.fillStyle = bg2;
+    ctx.strokeStyle = '#3a2110';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-bw, -bh, bw * 2, bh, 5);
+    ctx.fill(); ctx.stroke();
+    // planks
+    ctx.strokeStyle = 'rgba(58,33,16,.45)';
+    ctx.lineWidth = 1.4;
+    for (var pl = 1; pl < 3; pl++) {
+      ctx.beginPath(); ctx.moveTo(-bw + 2, -bh + pl * (bh / 3)); ctx.lineTo(bw - 2, -bh + pl * (bh / 3)); ctx.stroke();
+    }
+    // metal bands
+    ctx.fillStyle = '#c9a24a';
+    ctx.strokeStyle = '#7d5f1f';
+    ctx.lineWidth = 1.2;
+    [-bw + 8, bw - 14].forEach(function (bx) {
+      ctx.beginPath(); ctx.roundRect(bx, -bh, 6, bh, 2); ctx.fill(); ctx.stroke();
+    });
+    // lock plate
+    ctx.fillStyle = '#e0bb5c';
+    ctx.beginPath(); ctx.roundRect(-6, -bh + 6, 12, 13, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3a2110';
+    ctx.beginPath(); ctx.arc(0, -bh + 13, 2, 0, TAU); ctx.fill();
 
-  // lid, hinged at the back edge
-  ctx.save();
-  ctx.translate(-bw, -bh);
-  ctx.rotate(-open * 2.5);
-  var lg = ctx.createLinearGradient(0, -18, 0, 0);
-  lg.addColorStop(0, '#a86c2d');
-  lg.addColorStop(1, '#7d4a1b');
-  ctx.fillStyle = lg;
-  ctx.strokeStyle = '#3a2110';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, -17);
-  ctx.quadraticCurveTo(bw, -26, bw * 2, -17);
-  ctx.lineTo(bw * 2, 0);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#c9a24a';
-  [-bw + 14, bw - 20].forEach(function (bx) {
-    ctx.beginPath(); ctx.roundRect(bx, -19, 6, 19, 2); ctx.fill(); ctx.stroke();
-  });
-  ctx.restore();
+    // lid, hinged at the back edge
+    ctx.save();
+    ctx.translate(-bw, -bh);
+    ctx.rotate(-open * 2.5);
+    var lg = ctx.createLinearGradient(0, -18, 0, 0);
+    lg.addColorStop(0, '#a86c2d');
+    lg.addColorStop(1, '#7d4a1b');
+    ctx.fillStyle = lg;
+    ctx.strokeStyle = '#3a2110';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -17);
+    ctx.quadraticCurveTo(bw, -26, bw * 2, -17);
+    ctx.lineTo(bw * 2, 0);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9a24a';
+    [-bw + 14, bw - 20].forEach(function (bx) {
+      ctx.beginPath(); ctx.roundRect(bx, -19, 6, 19, 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+  }
 
   // the certificate comes out of the chest inside a glowing crystal
   if (open > 0) {

@@ -1049,13 +1049,16 @@ var FR_PROP = [             // the boulder, the angular rock and the bush, cut f
   { x: 1099, y: 306, w: 264, h: 243, size: 0.080 }
 ];
 
-// a band that repeats for ever, mirrored on every other tile, so a join can never show
-function frBand(im, tileW, tileH, top, par) {
-  var period = tileW * 2, off = -(S.cam * par) % period;
+// a band that repeats for ever. By default every other tile is mirrored, which hides
+// a join in a soft silhouette. A tile whose own left and right edges already continue
+// each other (the trees) is drawn plain: mirroring it would only fold a trunk onto
+// itself at the join and put a symmetrical edge down the middle of it.
+function frBand(im, tileW, tileH, top, par, plain) {
+  var period = plain ? tileW : tileW * 2, off = -(S.cam * par) % period;
   if (off > 0) off -= period;
   for (var x = off, k = 0; x < W + 1; x += tileW, k++) {
     ctx.save();
-    if (k & 1) { ctx.translate(x + tileW, top); ctx.scale(-1, 1); }
+    if (!plain && (k & 1)) { ctx.translate(x + tileW, top); ctx.scale(-1, 1); }
     else ctx.translate(x, top);
     ctx.drawImage(im, 0, 0, tileW, tileH);
     ctx.restore();
@@ -1077,8 +1080,9 @@ function frTrees() {
   var im = FR.trees, h = Math.max(H * 0.82, (GY / FR_TREEBASE) * 1.02);
   var w = h * im.width / im.height;
   // the band is taller than the sky above the ground line, so its cut top edge is
-  // always above the canvas, at every screen ratio
-  frBand(im, w, h, GY - FR_TREEBASE * h, 0.55);
+  // always above the canvas, at every screen ratio. The tile itself is seamless: its
+  // right edge carries on into its left edge, so it is repeated plain, never mirrored.
+  frBand(im, w, h, GY - FR_TREEBASE * h, 0.55, true);
 }
 
 function frGround() {

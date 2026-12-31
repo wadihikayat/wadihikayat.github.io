@@ -85,7 +85,7 @@ p{line-height:1.6;margin:5px 0 8px;font-size:13px}
  <div class="panel" id="objective">المرحلة ١/٣ · حديقة البيت</div>
  <div class="panel" id="lead"><span id="leadLbl">سبق زقزوق</span><span id="leadBar"><span id="leadFill"></span></span></div>
 </div>
-<div id="build">v3</div>
+<div id="build">v3.1</div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-key="left" aria-label="ابطأ">◀︎</button><button class="ctrl" data-key="right" aria-label="اجري">▶︎</button></div>
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="throw" aria-label="ارمي الجزرة">✦</button></div>
@@ -780,7 +780,7 @@ function newRun(){
      bird:{lead:205,alt:200,state:'fly',t:0,eat:0,cd:0,spook:0,dir:1,carry:true,drop:0,flap:0,peck:0},
      hearts:3, ammo:1, traps:[], picks:[], props:[], friends:[], parts:[],
      nextProp:600, nextPick:520, warn:0, nextFriend:0, tip:0, tipText:'', caught:0, catchAnim:0, hintDone:false,
-     cam:0, score:0, coins:[], nextCoin:820, slow:0, zoom:0, mud:0, stars:[], stageScore:0};
+     cam:0, score:0, coins:[], nextCoin:820, slow:0, zoom:0, mud:0, stars:[], stageScore:0, stageScores:[0,0,0]};
 }
 function startStage(i){
   S.stage=i; S.dist=0; S.speed=210; S.hearts=3; S.ammo=1;
@@ -790,6 +790,7 @@ function startStage(i){
   S.fox={y:0,vy:0,on:true,inv:0,land:0,anim:0,phase:0,step:0};
   S.mode='play'; S.caught=0; S.catchAnim=0; S.warn=0;
   S.coins=[]; S.nextCoin=820; S.score=0; S.stageScore=0; S.slow=0; S.zoom=0; S.mud=0;
+  if(i===0) S.stageScores=[0,0,0];
   S.cam=S.dist-FOX_SX;
   var hintSeen=false; try{ hintSeen=!!localStorage.getItem('sand_hint1'); }catch(e){}
   S.tip=7; S.tipText=(i===0&&!hintSeen?'ارمي الجزرة بـ ✦ وخليه ينزل ياكل':'يلا، امسكه!');
@@ -1006,7 +1007,7 @@ function doCatch(){
   var B=S.bird;
   B.state='caught'; S.mode='caught'; S.catchAnim=0; S.caught++;
   B.carry=false; B.drop=0;
-  S.score+=50; S.stageScore=S.score; hudScore(true);
+  S.score+=50; S.stageScore=S.score; S.stageScores[S.stage]=S.score; hudScore(true);
   if(S.stage>=2){ S.mode='ending'; S.endT=0; }
   sfx('catch');
   for(var i=0;i<14;i++) sparkle(FOX_SX+30+Math.random()*60, GY-40-Math.random()*80, 1);
@@ -1271,7 +1272,7 @@ function winScreen(){
   showOverlay(
     '<p class="series">مغامرو الوادي السحري · خلصت المراحل التلاتة</p>'+
     '<h1>الساندوتش رجع في إيد فلفول!</h1>'+
-    (function(){ S.stars[2]=stageStars(); var t=0; for(var i=0;i<3;i++) t+=(S.stars[i]||0); return starsRow(t,9)+'<p class="small">'+t+' من ٩ نجوم · نقطك '+S.score+'</p>'; })()+
+    (function(){ S.stars[2]=stageStars(); var t=0,i2; for(i2=0;i2<3;i2++) t+=(S.stars[i2]||0); var tot=0; for(i2=0;i2<3;i2++) tot+=(S.stageScores[i2]||0); return starsRow(t,9)+'<p class="small">'+t+' من ٩ نجوم · مجموع نقطك '+tot+'</p>'; })()+
     '<div class="sandrow">'+sandwichSVG()+'</div>'+
     castRow()+
     '<p>فلفول شال الساندوتش وقعد على أول صخرة… وعضّ فيه. لقى جواه جزر! توتا كانت عاملة ساندوتش جزر كله.</p>'+

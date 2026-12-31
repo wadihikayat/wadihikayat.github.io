@@ -1125,20 +1125,14 @@ function frGround() {
   // the void starts at the ground line itself, not below it: the sky, the far band
   // and the trees all end there, so anything lower must be pit, or the horizon shows
   // through the gap between two ledges as a bright bar
-  var base = ctx.createLinearGradient(0, GY - 96, 0, GY + 4);
-  base.addColorStop(0, 'rgba(9,15,9,0)');
-  base.addColorStop(0.55, 'rgba(9,15,9,.42)');
-  base.addColorStop(1, 'rgba(9,15,9,.94)');
-  ctx.fillStyle = base;
-  ctx.fillRect(-40, GY - 96, W + 80, 100);
   var gTop = GY - 2;
-  var deep = ctx.createLinearGradient(0, gTop, 0, H + 80);
-  // the earth under the ledges, not a black slot: every gap between two ledges
-  // shows the same soil the ledges are made of, just deeper and darker, so no
-  // rectangle of black is ever visible at any width
-  deep.addColorStop(0, 'rgba(34,23,13,.98)');
-  deep.addColorStop(0.05, 'rgba(30,20,11,1)');
-  deep.addColorStop(1, 'rgba(18,13,8,1)');
+  // everything below the ground line that is not a ledge is the inside of a hole:
+  // dark, and darker as it goes down. The ledges paint their own soil over it
+  var deep = ctx.createLinearGradient(0, gTop, 0, gTop + Math.max(240, H * 0.7));
+  deep.addColorStop(0, 'rgba(46,30,16,1)');
+  deep.addColorStop(0.09, 'rgba(24,16,9,1)');
+  deep.addColorStop(0.34, 'rgba(9,7,5,1)');
+  deep.addColorStop(1, 'rgba(2,2,2,1)');
   ctx.fillStyle = deep;
   ctx.fillRect(-40, gTop, W + 80, H + 140 - gTop);
 
@@ -1146,21 +1140,6 @@ function frGround() {
   var tileW = Math.max(520, Math.round(H * 0.95));
   var tileH = tileW * g.height / g.width;
   var grass = FR_GRASS * tileH;
-  // one dimmed pass of the same soil across the whole width, under the ledges: the
-  // gap between two ledges shows the same earth, so it can never read as a black slot
-  var period0 = tileW * 2, off0 = -S.cam % period0;
-  if (off0 > 0) off0 -= period0;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(-40, GY - 2, W + 80, H + 120 - GY); ctx.clip();
-  ctx.globalAlpha = 0.55;
-  for (var t0 = off0, k0 = 0; t0 < W + 1; t0 += tileW, k0++) {
-    ctx.save();
-    if (k0 & 1) { ctx.translate(t0 + tileW, GY - grass); ctx.scale(-1, 1); }
-    else ctx.translate(t0, GY - grass);
-    ctx.drawImage(g, 0, 0, tileW, tileH);
-    ctx.restore();
-  }
-  ctx.restore();
   for (var i = 0; i < plats.length; i++) {
     var p = plats[i], x = p.x - S.cam, top = GY - p.drop;
     if (x + p.w < -40 || x > W + 40) continue;
@@ -1185,6 +1164,102 @@ function frGround() {
       sg.addColorStop(1, 'rgba(14,10,6,1)');
       ctx.fillStyle = sg;
       ctx.fillRect(x, soil, p.w, H + 80 - soil);
+    }
+    ctx.restore();
+  }
+  // every gap between two ledges is a hole, drawn so it reads as one at a glance:
+  // a box that narrows as it goes down, a lit cut lip on both sides, a hard shadow
+  // under the lip and grass leaning over the drop
+  for (var q = 0; q < plats.length - 1; q++) {
+    var pa = plats[q], pb = plats[q + 1];
+    var rx = pa.x + pa.w, lx = pb.x;
+    if (lx - rx < 3) continue;
+    var px0 = rx - S.cam, px1 = lx - S.cam;
+    if (px1 < -90 || px0 > W + 90) continue;
+    var lipH = Math.min(52, 34 + (lx - rx) * 0.1);
+    var nar = Math.min(16, (px1 - px0) * 0.18);
+    ctx.save();
+    // the inside: darker with depth, and narrowing, so it reads as a box and not a slot
+    var ipg = ctx.createLinearGradient(0, GY - 2, 0, GY + Math.max(200, H * 0.55));
+    ipg.addColorStop(0, '#3d2915');
+    ipg.addColorStop(0.1, '#221609');
+    ipg.addColorStop(0.42, '#0c0906');
+    ipg.addColorStop(1, '#000000');
+    ctx.beginPath();
+    ctx.moveTo(px0, GY - 2);
+    ctx.lineTo(px1, GY - 2);
+    ctx.lineTo(px1 - nar, H + 80);
+    ctx.lineTo(px0 + nar, H + 80);
+    ctx.closePath();
+    ctx.fillStyle = ipg;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    // the two side walls catch a little light near the top, the middle stays black
+    var wl = ctx.createLinearGradient(px0, 0, px0 + 26, 0);
+    wl.addColorStop(0, 'rgba(120,84,44,.55)');
+    wl.addColorStop(1, 'rgba(120,84,44,0)');
+    ctx.fillStyle = wl;
+    ctx.fillRect(px0, GY - 2, 26, H + 80 - GY);
+    var wr = ctx.createLinearGradient(px1, 0, px1 - 26, 0);
+    wr.addColorStop(0, 'rgba(120,84,44,.55)');
+    wr.addColorStop(1, 'rgba(120,84,44,0)');
+    ctx.fillStyle = wr;
+    ctx.fillRect(px1 - 26, GY - 2, 26, H + 80 - GY);
+    // the shadow the lip throws straight down inside the hole
+    var shl = ctx.createLinearGradient(0, GY - 2, 0, GY + 44);
+    shl.addColorStop(0, 'rgba(0,0,0,.72)');
+    shl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shl;
+    ctx.fillRect(px0, GY - 2, px1 - px0, 46);
+    ctx.restore();
+    // the lit cut soil on each side of the mouth
+    var lg = ctx.createLinearGradient(px0 - 12, 0, px0, 0);
+    lg.addColorStop(0, 'rgba(120,80,42,0)');
+    lg.addColorStop(0.4, 'rgba(162,112,60,.92)');
+    lg.addColorStop(0.8, 'rgba(226,184,126,1)');
+    lg.addColorStop(1, 'rgba(255,231,182,1)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(px0 - 12, GY - 3, 12, lipH);
+    var rg2 = ctx.createLinearGradient(px1, 0, px1 + 12, 0);
+    rg2.addColorStop(0, 'rgba(255,231,182,1)');
+    rg2.addColorStop(0.2, 'rgba(226,184,126,1)');
+    rg2.addColorStop(0.6, 'rgba(162,112,60,.92)');
+    rg2.addColorStop(1, 'rgba(120,80,42,0)');
+    ctx.fillStyle = rg2;
+    ctx.fillRect(px1, GY - 3, 12, lipH);
+    // the bright rim along the top of each lip, the line the eye reads as an edge
+    ctx.strokeStyle = 'rgba(255,247,222,.95)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(px0 - 0.6, GY - 3);
+    ctx.lineTo(px0 - 0.6, GY - 3 + lipH * 0.85);
+    ctx.moveTo(px1 + 0.6, GY - 3);
+    ctx.lineTo(px1 + 0.6, GY - 3 + lipH * 0.85);
+    ctx.stroke();
+    // a small dark notch right under the rim, so the rim is not a floating line
+    ctx.strokeStyle = 'rgba(0,0,0,.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(px0 + 1.6, GY - 2);
+    ctx.lineTo(px0 + 1.6, GY - 2 + lipH * 0.8);
+    ctx.moveTo(px1 - 1.6, GY - 2);
+    ctx.lineTo(px1 - 1.6, GY - 2 + lipH * 0.8);
+    ctx.stroke();
+    // grass leaning over the drop
+    ctx.strokeStyle = 'rgba(40,88,46,.95)';
+    ctx.lineCap = 'round';
+    for (var bl = 0; bl < 4; bl++) {
+      var t2 = bl / 3;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(px0 - 1 - t2 * 2, GY - 2);
+      ctx.quadraticCurveTo(px0 + 5 + t2 * 4, GY - 11 - t2 * 4, px0 + 12 + t2 * 6, GY - 4 - t2 * 9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px1 + 1 + t2 * 2, GY - 2);
+      ctx.quadraticCurveTo(px1 - 5 - t2 * 4, GY - 11 - t2 * 4, px1 - 12 - t2 * 6, GY - 4 - t2 * 9);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -2909,6 +2984,81 @@ function drawMon(m) {
   else if (art === 'cobra') monCobra(m, atk, wk, dying);
   else monBeetle(m, atk, wk, dying);
   ctx.restore();
+  if (!dying && m.alive) drawMonHp(m, x);
+}
+
+// a small health bar just above a monster: full, half after the first stomp, and it
+// goes away with the monster. Thin and dark so it reads over the bright forest
+// a small health bar just above a monster: full, half after the first stomp, and it
+// goes away with the monster. Bevel and gradient so it sits in the same soft-3D
+// language as the sprites, thin enough not to cover anything
+function hpRound(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+function drawMonHp(m, x) {
+  var maxHp = 2, hp = Math.max(0, Math.min(m.hp, maxHp));
+  var w = 34, h = 6;
+  var lift = (m.art === 'wolf' || m.type === 'wolf') ? 68 : 60;
+  var bx = Math.round(x - w / 2), by = Math.round(m.y - lift);
+  ctx.save();
+  // the frame: a soft shadow, then a dark bevelled backing
+  ctx.shadowColor = 'rgba(0,0,0,.5)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetY = 2;
+  hpRound(ctx, bx - 2.5, by - 2.5, w + 5, h + 5, 4);
+  var bg = ctx.createLinearGradient(0, by - 2.5, 0, by + h + 2.5);
+  bg.addColorStop(0, 'rgba(52,62,48,.96)');
+  bg.addColorStop(0.4, 'rgba(16,22,14,.97)');
+  bg.addColorStop(1, 'rgba(6,10,6,.97)');
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,.38)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // the fill: a gradient inside a rounded well, with its own glow
+  var fw = w * hp / maxHp;
+  if (fw > 0.6) {
+    ctx.save();
+    hpRound(ctx, bx, by, w, h, 3);
+    ctx.clip();
+    var fg = ctx.createLinearGradient(0, by, 0, by + h);
+    if (hp >= maxHp) {
+      fg.addColorStop(0, '#a9f58d'); fg.addColorStop(0.4, '#4ecb60');
+      fg.addColorStop(0.75, '#2b9440'); fg.addColorStop(1, '#17602b');
+    } else {
+      fg.addColorStop(0, '#ff9d78'); fg.addColorStop(0.4, '#e64a3a');
+      fg.addColorStop(0.75, '#b12f28'); fg.addColorStop(1, '#6d1a18');
+    }
+    ctx.shadowColor = hp >= maxHp ? 'rgba(120,245,150,.9)' : 'rgba(255,120,95,.9)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = fg;
+    ctx.fillRect(bx, by, fw, h);
+    ctx.shadowBlur = 0;
+    // gloss on the top half, the same trick the sprites use for a rounded surface
+    var gl = ctx.createLinearGradient(0, by, 0, by + h * 0.6);
+    gl.addColorStop(0, 'rgba(255,255,255,.42)');
+    gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(bx, by, fw, h * 0.55);
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.fillRect(bx, by + h - 1.4, fw, 1.4);
+    // and a darker line where the fill meets the well, so it looks recessed
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.fillRect(bx + fw - 1.2, by, 1.2, h);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- gems -----
@@ -2919,22 +3069,6 @@ function drawGems() {
     var x = g.x - S.cam;
     if (x < -70 || x > W + 70) continue;
     var y = g.y + Math.sin(S.t * 3 + g.ph) * 6;
-    if (SAND.ok) {
-      // the sandwich: the glow under it on 'lighter', the body on top. Same float and
-      // the same pickup hit box as the crystal had, so collecting feels identical.
-      var dh = 79, dw = dh * SAND.body.width / SAND.body.height;
-      var pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(S.t * 2.6 + g.ph));
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = pulse;
-      ctx.drawImage(SAND.glow, x - dw / 2, y - dh / 2, dw, dh);
-      ctx.restore();
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(SAND.body, x - dw / 2, y - dh / 2, dw, dh);
-      ctx.restore();
-      continue;
-    }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     var rg = ctx.createRadialGradient(x, y, 0, x, y, 46);
@@ -3178,29 +3312,63 @@ function drawChest() {
 }
 
 function drawOrb() {
+  // the reward that comes out of the giant tree on the last level: a sandwich in a
+  // gold glow inside a diamond frame, sized to read as the big prize of the game
   if (S.orbGlow <= 0) return;
   var x = PASS_X + PASS_W / 2 - S.cam;
   var y = orbWorldY();
-  var r = 20 * (0.55 + 0.45 * S.orbGlow) + Math.sin(S.t * 5) * 2;
+  var k = 0.55 + 0.45 * S.orbGlow;
+  var dh = Math.min(PASS_H * 0.86, H * 0.24) * k;
+  var dw = dh * (SAND.ok ? SAND.body.width / SAND.body.height : 1.0);
+  var pulse = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(S.t * 2.6));
+  var r = 20 * k + Math.sin(S.t * 5) * 2;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  var g = ctx.createRadialGradient(x, y, 0, x, y, r * 7);
-  g.addColorStop(0, 'rgba(190,255,255,.9)');
-  g.addColorStop(0.3, 'rgba(90,225,255,.35)');
-  g.addColorStop(1, 'rgba(60,200,255,0)');
-  ctx.globalAlpha = S.orbGlow;
+  var g = ctx.createRadialGradient(x, y, 0, x, y, dh * 1.5);
+  g.addColorStop(0, 'rgba(255,240,170,.85)');
+  g.addColorStop(0.32, 'rgba(255,200,90,.32)');
+  g.addColorStop(1, 'rgba(255,175,45,0)');
+  ctx.globalAlpha = S.orbGlow * pulse;
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, r * 7, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, dh * 1.5, 0, TAU); ctx.fill();
   ctx.restore();
+  if (SAND.ok) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = S.orbGlow * pulse;
+    ctx.drawImage(SAND.glow, x - dw * 0.78, y - dh * 0.9, dw * 1.56, dh * 1.8);
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = S.orbGlow;
+    ctx.drawImage(SAND.body, x - dw / 2, y - dh / 2, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.shadowColor = '#5ceaff';
+    ctx.shadowBlur = 26;
+    var og = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r);
+    og.addColorStop(0, '#e9ffff');
+    og.addColorStop(0.55, '#5ce4ff');
+    og.addColorStop(1, '#1a9ec9');
+    ctx.fillStyle = og;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // the diamond frame, turning slowly around the reward
   ctx.save();
-  ctx.shadowColor = '#5ceaff';
-  ctx.shadowBlur = 26;
-  var og = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r);
-  og.addColorStop(0, '#e9ffff');
-  og.addColorStop(0.55, '#5ce4ff');
-  og.addColorStop(1, '#1a9ec9');
-  ctx.fillStyle = og;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.translate(x, y);
+  ctx.rotate(Math.PI / 4 + Math.sin(S.t * 0.9) * 0.04);
+  var s2 = dh * 0.78;
+  ctx.shadowColor = 'rgba(255,205,90,.95)';
+  ctx.shadowBlur = 20;
+  ctx.strokeStyle = 'rgba(255,228,140,' + (0.85 * S.orbGlow) + ')';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(-s2 / 2, -s2 / 2, s2, s2);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 * S.orbGlow) + ')';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(-s2 / 2 + 5, -s2 / 2 + 5, s2 - 10, s2 - 10);
   ctx.restore();
   if (S.orbGlow > 0.6) {
     ctx.fillStyle = '#fff';

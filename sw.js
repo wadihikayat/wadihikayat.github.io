@@ -1,5 +1,5 @@
 /* وادي الحكايات — offline hub */
-const VERSION = 'v32';
+const VERSION = 'v33';
 const CORE_CACHE = 'hub-core-' + VERSION;
 const GAME_CACHE = 'hub-games-' + VERSION;
 const FONT_CACHE = 'hub-fonts-' + VERSION;
@@ -12,6 +12,11 @@ const CORE = [
  '/mon-spider.png',
  '/mon-frog.png',
  '/mon-wasp.png',
+ '/forest-sky.jpg',
+ '/forest-far.png',
+ '/forest-trees.png',
+ '/forest-ground.png',
+ '/forest-props.png',
  '/manifest.webmanifest',
  '/icon-192.png',
  '/icon-512.png',

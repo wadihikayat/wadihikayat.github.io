@@ -410,16 +410,21 @@ function newFox() {
     run: 0, squash: 0, plat: 0, blinkT: rand(1.5, 4), ear: 0, trail: [] };
 }
 
-function buildStage() {
+function buildMons() {
   var st = stage();
-  gems = st.gems.map(function (g) {
-    return { x: g[0], y: platTop(st.plats[g[1]]) - 68, got: false, ph: Math.random() * 6 };
-  });
   mons = st.mons.map(function (m, i) {
     var p = st.plats[m[2]];
     return { type: m[0], x: m[1], y: platTop(p), plat: m[2], dir: i % 2 ? -1 : 1,
       min: p.x + 30, max: p.x + p.w - 30, alive: true, ph: i * 1.7, t: 0, hop: 0, hp: 1, dead: 0, rot: 0, dvx: 0, dvy: 0, spin: 0 };
   });
+}
+
+function buildStage() {
+  var st = stage();
+  gems = st.gems.map(function (g) {
+    return { x: g[0], y: platTop(st.plats[g[1]]) - 68, got: false, ph: Math.random() * 6 };
+  });
+  buildMons();
   S.got = 0;
   coins = [];
   hearts = [];
@@ -699,6 +704,7 @@ function update(dt) {
     p.y = GY - first.drop;
     p.vy = 0; p.vx = 0; p.on = true;
     S.lastPlat = 0;
+    buildMons();                     // every monster of the level is back, at its own spot
     S.cam = clamp(p.x - W * 0.35, 0, Math.max(0, st.len - W * 0.9));
     if (p.inv <= 0) hurt();
     p.inv = 1.6;
@@ -745,20 +751,20 @@ function update(dt) {
       if (m.chL === undefined) { m.chL = 0; m.chW = 0; m.chT = 0; m.chDir = m.dir; }
       var walkSp = m.type === 'wolf' ? 78 : m.type === 'cobra' ? 66 : 62;
       var nearSp = m.type === 'wolf' ? 122 : m.type === 'cobra' ? 104 : 96;
-      var lungeSp = m.type === 'wolf' ? 250 : m.type === 'cobra' ? 195 : 215;
+      var lungeSp = m.type === 'wolf' ? 200 : m.type === 'cobra' ? 155 : 175;
       var restP = m.type === 'wolf' ? 0.7 : m.type === 'cobra' ? 0.8 : 0.9;
       m.chT -= dt;
       var foxNear = playing && Math.abs(p.x - m.x) < 260 && Math.abs(p.y - m.y) < 140;
       if (m.chW > 0) {
         m.chW -= dt; m.dir = m.chDir;                     // wind-up: hold still, eyes on the fox
-        if (m.chW <= 0) m.chL = 0.44;
+        if (m.chW <= 0) m.chL = 0.5;
       } else if (m.chL > 0) {
         m.chL -= dt;
         m.x += m.chDir * lungeSp * dt;                    // the charge itself
         if (m.x <= m.min || m.x >= m.max) { m.x = clamp(m.x, m.min, m.max); m.chL = 0; m.chT = 1.2; }
       } else if (foxNear && m.chT <= 0) {
         m.chDir = p.x < m.x ? -1 : 1; m.dir = m.chDir;
-        m.pause = 0; m.chW = 0.24; m.chT = 1.7;
+        m.pause = 0; m.chW = 0.36; m.chT = 1.9;
       } else if (m.pause > 0) { m.pause -= dt; }
       else {
         var near2 = Math.abs(p.x - m.x) < 230 && playing;

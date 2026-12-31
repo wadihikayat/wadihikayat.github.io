@@ -1,5 +1,5 @@
 /* وادي الحكايات — offline hub */
-const VERSION = 'v40';
+const VERSION = 'v41';
 const CORE_CACHE = 'hub-core-' + VERSION;
 const GAME_CACHE = 'hub-games-' + VERSION;
 const FONT_CACHE = 'hub-fonts-' + VERSION;
@@ -76,6 +76,19 @@ async function networkFirst(request, cacheName, timeoutMs) {
   return offlineResponse(request);
 }
 
+async function networkFirstNav(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request, { ignoreSearch: true });
+  try {
+    // no-cache: always revalidate with the server, so a published build is what loads next
+    const res = await fetch(request, { cache: 'no-cache' });
+    if (res && res.ok) await cachePut(cache, request, res);
+    if (res) return res;
+  } catch (e) { /* real network failure: fall through to the cached copy */ }
+  if (hit) return hit;
+  return offlineResponse(request);
+}
+
 async function cacheFirstFont(request) {
   const cache = await caches.open(FONT_CACHE);
   const hit = await cache.match(request);
@@ -140,8 +153,9 @@ self.addEventListener('fetch', (event) => {
   if (!sameOrigin) return;
 
   if (request.mode === 'navigate') {
-    // network first everywhere: a new hub or game build always lands on the next load
-    event.respondWith(networkFirst(request, isCore(request.url) ? CORE_CACHE : GAME_CACHE, 4000));
+    // navigations wait for the network: no timeout, because a slow phone must never be served an old build.
+    // the cached copy is only a fallback for a real network failure (offline, DNS, no route).
+    event.respondWith(networkFirstNav(request, isCore(request.url) ? CORE_CACHE : GAME_CACHE));
     return;
   }
 

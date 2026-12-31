@@ -121,7 +121,7 @@ p{line-height:1.65;margin:6px 0 10px;font-size:13.5px}
  <div class="panel" id="objective">المهمة: اجمع البلورات وافتح سر الشجرة</div>
  <div class="panel" id="timer">07:00</div>
 </div>
-<div id="build">v42</div>
+<div id="build">v43</div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-key="left" aria-label="شمال">◀︎</button><button class="ctrl" data-key="right" aria-label="يمين">▶︎</button></div>
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="dash" aria-label="اندفاع">✦</button></div>
@@ -430,6 +430,7 @@ function buildStage() {
   });
   buildMons();
   S.got = 0;
+  bgLoad(S.stage);
   coins = [];
   hearts = [];
   // only the three drawn levels carry a heart; everywhere else stays empty
@@ -976,8 +977,202 @@ var motes = [];
 function sxw(x) { return x - S.cam; }
 function syw(y) { return GY - y; }
 
+// ---------------------------------------------- rendered backdrop layers -----
+// Art only. Sky, distant forest and the near tree band can come from rendered
+// images; the ledges, the pit and everything the fox stands on stay code-drawn,
+// because they have to line up with the hitboxes exactly. Any stage with no
+// images keeps the old drawing, so the flat look is always one publish away.
+var BG_DIR = 'bg/';
+var BG_STAGE = [{}, {}, {}, {}, {}, {}, {}];
+var BG = { i: -1, far: null, near: null, farOk: false, nearOk: false };
+
+function bgMake(path, cb) {
+  var im = new Image();
+  im.decoding = 'async';
+  im.onload = function () { cb(im); };
+  im.onerror = function () { cb(null); };
+  im.src = path;
+}
+
+function bgLoad(i) {
+  if (BG.i === i) return;
+  BG.i = i; BG.far = null; BG.near = null; BG.farOk = false; BG.nearOk = false;
+  var cfg = BG_STAGE[i];
+  if (!cfg || (!cfg.far && !cfg.near)) return;
+  if (cfg.far) bgMake(BG_DIR + cfg.far, function (im) { if (BG.i === i) { BG.far = im; BG.farOk = !!im; } });
+  if (cfg.near) bgMake(BG_DIR + cfg.near, function (im) { if (BG.i === i) { BG.near = im; BG.nearOk = !!im; } });
+}
+
+// one strip, tiled and mirrored, so a rendered band repeats without a seam
+function bgStrip(im, parallax, y, h) {
+  var w = Math.max(40, Math.round(h * im.width / im.height));
+  var period = w * 2, off = -(S.cam * parallax) % period;
+  if (off > 0) off -= period;
+  for (var x = off, k = 0; x < W; x += w, k++) {
+    ctx.save();
+    if (k % 2) { ctx.translate(x + w, y); ctx.scale(-1, 1); }
+    else { ctx.translate(x, y); }
+    ctx.drawImage(im, 0, 0, w, h);
+    ctx.restore();
+  }
+}
+
+
+// ------------------------------------------------------------- backdrop -----
+// Every band is baked once per stage into an offscreen canvas: the frame then
+// costs three drawImage calls, no matter how much detail is in the art.
+var BGS = 1, BGC = null, BGW = 0;
+
+function hexRGB(h) {
+  return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)];
+}
+function mixHex(a, b, t) {
+  // returns #rrggbb so it can be fed straight into shade()/canopyTex()
+  var A = hexRGB(a), B = hexRGB(b);
+  var r = Math.round(A[0] + (B[0] - A[0]) * t),
+      g = Math.round(A[1] + (B[1] - A[1]) * t),
+      bl = Math.round(A[2] + (B[2] - A[2]) * t);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+}
+function bakeCanvas(w, h) {
+  var c = document.createElement('canvas');
+  c.width = Math.ceil(w * BGS); c.height = Math.ceil(h * BGS);
+  var g = c.getContext('2d');
+  g.scale(BGS, BGS);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  return { c: c, g: g, w: w, h: h };
+}
+
+// a crown built from the same leaf texture the near trees use, so the bands
+// share one drawing language instead of looking like flat cut-outs
+function crownTex(tex, g, cx, cy, r, sun) {
+  var blobs = [[-0.44, 0.12, 0.76], [0.38, 0.06, 0.82], [-0.04, -0.26, 0.70],
+               [0.12, 0.30, 0.72], [-0.32, -0.18, 0.56], [0.46, -0.10, 0.54]];
+  for (var i = 0; i < blobs.length; i++) {
+    var b = blobs[i], size = r * 2 * b[2];
+    g.drawImage(tex, cx + b[0] * r * 0.9 - size / 2, cy + b[1] * r * 0.8 - size / 2, size, size);
+  }
+  if (sun) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.20;
+    g.fillStyle = '#e9ffc4';
+    g.beginPath(); g.ellipse(cx + r * 0.26, cy - r * 0.30, r * 0.52, r * 0.26, -0.35, 0, TAU); g.fill();
+    g.restore();
+  }
+}
+
+function bakeBackdrop() {
+  var st = stage();
+  BGS = Math.min(1.5, DPR || 1);
+  BGW = Math.ceil(W * 1.35);
+  BGC = { far: null, mid: null, near: null, w: BGW, stage: S.stage };
+
+  var horizon = GY - 26;
+  var skyLow = st.sky[2], skyMid = st.sky[1];
+
+  // ---- far band: distant hills, a treeline on the crest, heavy haze
+  var far = bakeCanvas(BGW, H), f = far.g;
+  var hillA = mixHex(st.far[1], skyMid, 0.66);
+  var hillB = mixHex(st.far[0], skyMid, 0.46);
+  for (var L = 0; L < 2; L++) {
+    var base = horizon - 8 + L * 34, amp = 54 + L * 22;
+    f.fillStyle = L ? hillB : hillA;
+    f.beginPath(); f.moveTo(-10, H);
+    for (var x = -10; x <= BGW + 10; x += 12) {
+      var y = base - Math.sin(x * 0.0055 + L * 2.2) * amp - Math.sin(x * 0.013 + L) * amp * 0.34;
+      f.lineTo(x, y);
+    }
+    f.lineTo(BGW + 10, H); f.closePath(); f.fill();
+  }
+  // treeline: small crowns along the far crest
+  var treeFar = mixHex(st.tree[1], skyMid, 0.5), treeFarD = mixHex(st.tree[2], skyMid, 0.52);
+  for (var tx = -20; tx < BGW + 20; tx += 17) {
+    var ty = horizon + 6 + Math.sin(tx * 0.021) * 7 + (tx % 51 < 17 ? 5 : 0);
+    var r2 = 9 + (Math.abs(Math.sin(tx * 0.09)) * 7);
+    f.fillStyle = treeFarD;
+    f.beginPath(); f.ellipse(tx, ty, r2, r2 * 0.92, 0, 0, TAU); f.fill();
+    f.fillStyle = treeFar;
+    f.beginPath(); f.ellipse(tx - r2 * 0.18, ty - r2 * 0.28, r2 * 0.72, r2 * 0.62, 0, 0, TAU); f.fill();
+  }
+  // haze sitting on the horizon
+  var hz = f.createLinearGradient(0, horizon - 150, 0, horizon + 70);
+  hz.addColorStop(0, 'rgba(' + hexRGB(skyMid).join(',') + ',0)');
+  hz.addColorStop(0.62, 'rgba(' + hexRGB(skyMid).join(',') + ',.42)');
+  hz.addColorStop(1, 'rgba(' + hexRGB(skyLow).join(',') + ',.55)');
+  f.fillStyle = hz; f.fillRect(0, horizon - 150, BGW, 240);
+  BGC.far = far;
+
+  // ---- mid band: a row of trees behind the play line
+  var mid = bakeCanvas(BGW, H), m = mid.g;
+  var midTex = canopyTex('bgMid' + S.stage, mixHex(st.tree[1], skyMid, 0.26), 192);
+  for (var i = 0; i < 8; i++) {
+    var cx = 40 + i * (BGW - 80) / 7 + Math.sin(i * 2.7) * 34;
+    var s = 0.92 + (Math.abs(Math.sin(i * 1.9)) * 0.4);
+    var trunkH = 168 * s, topY = GY + 14 - trunkH;
+    m.fillStyle = mixHex('#5a4430', skyMid, 0.36);
+    m.beginPath(); m.moveTo(cx - 6 * s, GY + 16); m.lineTo(cx - 3.5 * s, topY);
+    m.lineTo(cx + 3.5 * s, topY); m.lineTo(cx + 6 * s, GY + 16); m.closePath(); m.fill();
+    crownTex(midTex, m, cx, topY - 6 * s, 42 * s, false);
+  }
+  var mh = m.createLinearGradient(0, GY - 150, 0, GY + 30);
+  mh.addColorStop(0, 'rgba(' + hexRGB(skyMid).join(',') + ',0)');
+  mh.addColorStop(1, 'rgba(' + hexRGB(skyLow).join(',') + ',.38)');
+  m.fillStyle = mh; m.fillRect(0, GY - 150, BGW, 190);
+  BGC.mid = mid;
+
+  // ---- near band: the big trees the fox runs past, plus ferns at their feet
+  var near = bakeCanvas(BGW, H), n = near.g;
+  var nearTex = canopyTex('bgNear' + S.stage, st.tree[1], 224);
+  for (var j = 0; j < 4; j++) {
+    var nx = 150 + j * (BGW - 300) / 3 + Math.sin(j * 3.1) * 44;
+    var ns = 1.05 + (Math.abs(Math.sin(j * 2.3)) * 0.3);
+    var th = 208 * ns, ty2 = GY + 18 - th;
+    var tw2 = 12 * ns;
+    var tg = n.createLinearGradient(nx - tw2, 0, nx + tw2, 0);
+    tg.addColorStop(0, '#2b2016'); tg.addColorStop(0.6, '#48331f'); tg.addColorStop(1, '#6d4d30');
+    n.fillStyle = tg;
+    n.beginPath(); n.moveTo(nx - tw2, GY + 20); n.lineTo(nx - tw2 * 0.66, ty2);
+    n.lineTo(nx + tw2 * 0.66, ty2); n.lineTo(nx + tw2, GY + 20); n.closePath(); n.fill();
+    n.strokeStyle = 'rgba(22,15,9,.4)'; n.lineWidth = 1.1;
+    for (var b = 0; b < 5; b++) {
+      var bx = nx - tw2 * 0.6 + b * (tw2 * 1.2 / 4);
+      n.beginPath(); n.moveTo(bx, GY + 18); n.lineTo(bx + (b % 2 ? 2 : -2), ty2 + 12); n.stroke();
+    }
+    crownTex(nearTex, n, nx, ty2 - 14 * ns, 62 * ns, true);
+    for (var fg = 0; fg < 5; fg++) {
+      var fx2 = nx - 52 * ns + fg * 24 * ns;
+      var fh = (14 + (fg % 3) * 7) * ns;
+      n.strokeStyle = fg % 2 ? 'rgba(26,70,42,.9)' : 'rgba(38,92,54,.85)';
+      n.lineWidth = 1.8 * ns;
+      for (var bl = -2; bl <= 2; bl++) {
+        n.beginPath(); n.moveTo(fx2, GY + 16);
+        n.quadraticCurveTo(fx2 + bl * 4 * ns, GY + 16 - fh * 0.6, fx2 + bl * 9 * ns, GY + 16 - fh);
+        n.stroke();
+      }
+    }
+  }
+  BGC.near = near;
+}
+
+function drawLayerCanvas(L, par) {
+  if (!L) return;
+  var w = L.w, off = -(S.cam * par) % w;
+  if (off > 0) off -= w;
+  for (var x = off; x < W + 1; x += w) ctx.drawImage(L.c, x, 0, w, H);
+}
+
+function drawBackdrop() {
+  if (!BGC || BGC.w !== Math.ceil(W * 1.35) || BGC.stage !== S.stage) bakeBackdrop();
+  drawSky();
+  drawLayerCanvas(BGC.far, 0.07);
+  drawLayerCanvas(BGC.mid, 0.20);
+  drawLayerCanvas(BGC.near, 0.46);
+}
+
 function drawSky() {
   var st = stage();
+  if (BG.farOk) { bgStrip(BG.far, 0.10, 0, H); return; }
   var g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, st.sky[0]);
   g.addColorStop(0.62, st.sky[1]);
@@ -1092,6 +1287,7 @@ function drawSky() {
 }
 
 function drawHills() {
+  if (BG.farOk) return;
   var st = stage();
   for (var L = 0; L < 2; L++) {
     var par = 0.06 + L * 0.06;
@@ -1278,6 +1474,11 @@ function drawTree(x, y, s, st, key) {
 }
 
 function drawMidTrees() {
+  if (BG.nearOk) {
+    var nh = Math.round(H * 0.92);
+    bgStrip(BG.near, 0.55, GY + 14 - nh, nh);
+    return;
+  }
   var st = stage();
   for (var i = 0; i < props.length; i++) {
     var p = props[i];
@@ -1484,6 +1685,111 @@ function drawGiantTree() {
   ctx.restore();
 }
 
+function drawGroundDetail() {
+  var st = stage(), plats = stage().plats;
+  for (var i = 0; i < plats.length; i++) {
+    var p = plats[i];
+    var x = p.x - S.cam;
+    if (x + p.w < -40 || x > W + 40) continue;
+    var top = GY - p.drop;
+    // the ledge casts a soft shadow to its left, away from the sun
+    ctx.save();
+    var cs = ctx.createLinearGradient(x - 60, 0, x + 4, 0);
+    cs.addColorStop(0, 'rgba(10,24,16,0)');
+    cs.addColorStop(1, 'rgba(10,24,16,.34)');
+    ctx.fillStyle = cs;
+    ctx.fillRect(x - 60, top - 6, 64, 26);
+    // and a tight contact shadow right under the lip
+    var cb = ctx.createLinearGradient(0, top, 0, top + 26);
+    cb.addColorStop(0, 'rgba(8,20,12,.42)');
+    cb.addColorStop(1, 'rgba(8,20,12,0)');
+    ctx.fillStyle = cb;
+    ctx.fillRect(x, top + 4, p.w, 24);
+    ctx.restore();
+    // moss clumps and stones, kept near the ends so they never hide the fox
+    for (var s2 = 0; s2 < 6; s2++) {
+      var side = s2 < 3 ? 0 : 1;
+      var px = x + (side ? p.w - 10 - s2 * 13 : 8 + s2 * 13);
+      if (px < x + 2 || px > x + p.w - 2) continue;
+      var rr = 3 + ((s2 * 7) % 4);
+      ctx.fillStyle = s2 % 2 ? 'rgba(74,124,64,.85)' : 'rgba(52,96,52,.8)';
+      ctx.beginPath(); ctx.ellipse(px, top - 3, rr * 1.5, rr * 0.7, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(150,190,120,.5)';
+      ctx.beginPath(); ctx.ellipse(px + rr * 0.3, top - 4.2, rr * 0.6, rr * 0.28, 0, 0, TAU); ctx.fill();
+    }
+    // soil strata, stones and roots on the face of the ledge
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x + 1, top + 6, p.w - 2, 120); ctx.clip();
+    for (var st2 = 0; st2 < 3; st2++) {
+      ctx.strokeStyle = 'rgba(20,12,6,' + (0.10 - st2 * 0.02) + ')';
+      ctx.lineWidth = 2 + st2;
+      ctx.beginPath();
+      for (var sx2 = x; sx2 <= x + p.w; sx2 += 18) {
+        var sy2 = top + 26 + st2 * 30 + Math.sin(sx2 * 0.05 + st2) * 4;
+        if (sx2 === x) ctx.moveTo(sx2, sy2); else ctx.lineTo(sx2, sy2);
+      }
+      ctx.stroke();
+    }
+    for (var sn = 0; sn < 5; sn++) {
+      var stx = x + 18 + ((sn * 37 + i * 19) % Math.max(20, p.w - 36));
+      var sty = top + 34 + ((sn * 23) % 70);
+      ctx.fillStyle = 'rgba(58,44,30,.55)';
+      ctx.beginPath(); ctx.ellipse(stx, sty, 5 + (sn % 3), 3 + (sn % 2), 0.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(150,130,100,.28)';
+      ctx.beginPath(); ctx.ellipse(stx - 1, sty - 1.4, 2.4, 1.3, 0.4, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(38,26,14,.45)';
+    for (var rt = 0; rt < 4; rt++) {
+      var rtx = x + 22 + rt * (p.w - 44) / 3;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(rtx, top + 6);
+      ctx.quadraticCurveTo(rtx + (rt % 2 ? 5 : -5), top + 22, rtx + (rt % 2 ? 2 : -2), top + 38);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // warm rim along the sunlit right edge of the lip
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.22;
+    var rim = ctx.createLinearGradient(x + p.w - 40, 0, x + p.w, 0);
+    rim.addColorStop(0, 'rgba(255,240,190,0)');
+    rim.addColorStop(1, 'rgba(255,240,190,.9)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(x + p.w - 40, top - 7, 40, 8);
+    ctx.restore();
+  }
+}
+
+function drawForegroundFerns() {
+  var span = 420, base = Math.floor(S.cam / span) * span;
+  for (var f = base - span; f <= base + span * 2; f += span) {
+    var x = f - S.cam * 1.06;
+    if (x < -160 || x > W + 160) continue;
+    var sway = Math.sin(S.t * 0.9 + f * 0.01) * 4;
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.strokeStyle = 'rgba(9,32,20,.9)';
+    for (var b = -3; b <= 3; b++) {
+      var h = 96 - Math.abs(b) * 12;
+      ctx.lineWidth = 6 - Math.abs(b) * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x, H + 14);
+      ctx.quadraticCurveTo(x + b * 12 + sway, H - h * 0.6, x + b * 30 + sway * 1.6, H - h);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = 'rgba(150,200,150,.5)';
+    ctx.lineWidth = 1.4;
+    for (var b2 = -2; b2 <= 2; b2 += 2) {
+      ctx.beginPath();
+      ctx.moveTo(x + b2 * 4, H - 10);
+      ctx.quadraticCurveTo(x + b2 * 18 + sway, H - 50, x + b2 * 32 + sway * 1.6, H - 92);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function drawGate() {
   var st = stage();
   if (!S.gateOn || S.stage >= STAGES.length - 1) return;
@@ -1516,7 +1822,15 @@ function drawFoxShadow(p) {
   var surf = surfaceAt(p.x, p.y - 2, p.y + 2);
   if (surf === null) return;
   var d = clamp(1 - (surf - p.y) / 240, 0.3, 1);
-  ctx.globalAlpha = 0.24 * d;
+  var sx = p.x - S.cam, sy = surf + 1;
+  var rg = ctx.createRadialGradient(sx, sy, 2, sx, sy, 26 * d);
+  rg.addColorStop(0, 'rgba(10,32,22,' + (0.34 * d) + ')');
+  rg.addColorStop(1, 'rgba(10,32,22,0)');
+  ctx.save();
+  ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.ellipse(sx, sy, 30 * d, 10 * d, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha = 0.18 * d;
   ctx.fillStyle = '#0d2b22';
   ctx.beginPath();
   ctx.ellipse(p.x - S.cam, surf + 2, 33 * d, 9 * d, 0, 0, TAU);
@@ -2752,12 +3066,11 @@ function render() {
   ctx.save();
   ctx.translate(shx, shy);
   if (S.mode === 'title') ctx.translate(0, -Math.round(H * 0.15));
-  drawSky();
-  drawHills();
-  drawMidTrees();
+  drawBackdrop();
   if (S.stage === STAGES.length - 1) drawGiantTree();
   drawMotes();
   drawGround();
+  drawGroundDetail();
   drawGate();
   drawChest();
   drawGems();
@@ -2769,6 +3082,7 @@ function render() {
   drawDust();
   drawFx();
   drawForeground();
+  drawForegroundFerns();
   var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.8);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(4,18,10,.42)');

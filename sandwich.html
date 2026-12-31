@@ -92,7 +92,7 @@ p{line-height:1.6;margin:5px 0 8px;font-size:13px}
  <div class="panel" id="objective">المرحلة ١/٣ · حديقة البيت</div>
  <div class="panel" id="lead"><span id="leadLbl">سبق زقزوق</span><span id="leadBar"><span id="leadFill"></span></span></div>
 </div>
-<div id="build">v4</div>
+<div id="build">v5</div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-key="left" aria-label="ابطأ">◀︎</button><button class="ctrl" data-key="right" aria-label="اجري">▶︎</button></div>
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="throw" aria-label="ارمي دودة">✦</button></div>
@@ -770,16 +770,40 @@ function drawBigPrompt(g,b,ax,ay,Wp,Hp){
   g.translate(cx,cy); g.scale(sc,sc); g.translate(-cx,-cy);
   g.fillStyle='rgba(0,0,0,.26)';
   rrPath(g,cx-wd/2,cy-ht/2+5,wd,ht,ht*0.44); g.fill();
-  g.fillStyle=win?'#8ef0a6':(go?'#ffd166':'#eef3f6');
+  var bad=(b.kind==='bad');
+  g.fillStyle=win?'#8ef0a6':(bad?'#ff9d8f':(go?'#ffd166':'#eef3f6'));
   rrPath(g,cx-wd/2,cy-ht/2,wd,ht,ht*0.44); g.fill();
-  g.strokeStyle=win?'#2f8f4e':(go?'#b8791b':'#9aa7b0'); g.lineWidth=Math.max(2,fs*0.11);
+  g.strokeStyle=win?'#2f8f4e':(bad?'#b03a2a':(go?'#b8791b':'#9aa7b0')); g.lineWidth=Math.max(2,fs*0.11);
   rrPath(g,cx-wd/2,cy-ht/2,wd,ht,ht*0.44); g.stroke();
   if(go){
     g.fillStyle='#ffd166';
     g.beginPath(); g.moveTo(cx-ht*0.22,cy+ht*0.5); g.lineTo(cx+ht*0.22,cy+ht*0.5); g.lineTo(cx,cy+ht*0.92); g.closePath(); g.fill();
   }
-  g.fillStyle=win?'#123d22':(go?'#4b2c09':'#3d4a52'); g.textAlign='center'; g.textBaseline='middle';
+  g.fillStyle=win?'#123d22':(bad?'#4a1208':(go?'#4b2c09':'#3d4a52')); g.textAlign='center'; g.textBaseline='middle';
   g.fillText(b.txt,cx,cy+1);
+  g.restore();
+}
+
+function drawHunger(g,x,y,h,hungry,size){
+  var w=size*0.66, ht=Math.max(7,size*0.115), r=ht/2;
+  var px=x-w/2, py=y-ht;
+  g.save();
+  g.fillStyle='rgba(20,50,38,.55)';
+  rrPath(g,px-1.5,py-1.5,w+3,ht+3,r+2); g.fill();
+  g.fillStyle='rgba(255,255,255,.18)';
+  rrPath(g,px,py,w,ht,r); g.fill();
+  var fw=Math.max(2,w*Math.max(0,Math.min(1,h)));
+  g.save(); rrPath(g,px,py,w,ht,r); g.clip();
+  var col=hungry?((Math.sin(Date.now()/120)*0.5+0.5)>0.5?'#ffd166':'#ffe9a3'):'#9ad0b0';
+  g.fillStyle=col; g.fillRect(px,py,fw,ht);
+  g.restore();
+  g.strokeStyle=hungry?'#ffd166':'rgba(255,255,255,.45)';
+  g.lineWidth=hungry?2:1.2;
+  rrPath(g,px,py,w,ht,r); g.stroke();
+  if(hungry){
+    var bob=Math.sin(Date.now()/180)*1.6;
+    drawWorm(g,x+w*0.5+size*0.22,y-ht*0.5+bob,size*0.30,-0.2,Date.now()/260);
+  }
   g.restore();
 }
 /* ===== زقزوق سرق ساندوتش فلفول — game ===== */
@@ -870,31 +894,32 @@ function startMusic(){
 var S=null;
 function rnd(a,b){ return a+Math.random()*(b-a); }
 var STAGE_TUNE=[
-  {pull:15, spook:0.75, eat:1.9, lure:190, dive:1.02, trapLife:7.0, propGap:[330,540], pickGap:[500,720], propH:[30,40], warn:2.6},
-  {pull:21, spook:0.90, eat:1.5, lure:172, dive:0.90, trapLife:5.5, propGap:[270,450], pickGap:[470,690], propH:[32,44], warn:2.2},
-  {pull:27, spook:1.05, eat:1.2, lure:158, dive:0.80, trapLife:4.5, propGap:[230,390], pickGap:[440,650], propH:[34,48], warn:1.9}
+  {pull:85, spook:0.75, eat:1.15, lure:150, dive:1.02, trapLife:6.0, propGap:[330,540], propH:[30,40], warn:2.6, digI:2.2, digT:1.6, hR:0.34, far:85, pen:70},
+  {pull:100, spook:0.90, eat:0.95, lure:150, dive:0.90, trapLife:5.0, propGap:[270,450], propH:[32,44], warn:2.2, digI:2.5, digT:1.7, hR:0.38, far:78, pen:75},
+  {pull:115, spook:1.05, eat:0.80, lure:150, dive:0.80, trapLife:4.0, propGap:[230,390], propH:[34,48], warn:1.9, digI:2.8, digT:1.8, hR:0.42, far:70, pen:80}
 ];
 function newRun(){
   S={mode:'start', stage:0, dist:0, speed:0, t:0, shake:0, flash:0,
      fox:{y:0,vy:0,on:true,inv:0,land:0,anim:0},
      bird:{lead:205,alt:200,state:'fly',t:0,eat:0,cd:0,spook:0,dir:1,carry:true,drop:0,flap:0,peck:0},
-     hearts:3, ammo:1, traps:[], picks:[], props:[], friends:[], parts:[],
+     hearts:3, ammo:1, traps:[], props:[], parts:[], tuta:{wx:-78,state:'follow',timer:2.2,ready:false,hop:0},
      nextProp:600, nextPick:520, warn:0, nextFriend:0, tip:0, tipText:'', caught:0, catchAnim:0, hintDone:false,
      cam:0, score:0, coins:[], nextCoin:820, slow:0, zoom:0, mud:0, stars:[], stageScore:0, stageScores:[0,0,0],
-     big:{txt:'',kind:'',t:0,age:0}, reachT:0};
+     big:{txt:'',kind:'',t:0,age:0}, reachT:0, charge:-1, pickPause:0};
 }
 function startStage(i){
   S.stage=i; S.dist=0; S.speed=210; S.hearts=3; S.ammo=1;
-  S.traps=[]; S.picks=[]; S.props=[]; S.friends=[]; S.parts=[];
+  S.traps=[]; S.props=[]; S.parts=[];
+  S.tuta={wx:S.dist-78,state:'follow',timer:STAGE_TUNE[i].digI,ready:false,hop:0};
   S.nextProp=700; S.nextPick=560;
-  S.bird={lead:Math.round(MAXLEAD*0.66),alt:200,state:'fly',t:0,eat:0,cd:0,spook:0,dir:1,carry:true,drop:0,flap:0,peck:0};
+  S.bird={lead:Math.round(MAXLEAD*0.66),alt:200,state:'fly',t:0,eat:0,cd:0,spook:0,dir:1,carry:true,drop:0,flap:0,peck:0,hunger:0.35,hPhase:1,hungry:false};
   S.fox={y:0,vy:0,on:true,inv:0,land:0,anim:0,phase:0,step:0};
   S.mode='play'; S.caught=0; S.catchAnim=0; S.warn=0;
   S.coins=[]; S.nextCoin=820; S.score=0; S.stageScore=0; S.slow=0; S.zoom=0; S.mud=0;
   if(i===0) S.stageScores=[0,0,0];
-  S.cam=S.dist-FOX_SX; S.big={txt:'',kind:'',t:0,age:0}; S.reachT=0;
+  S.cam=S.dist-FOX_SX; S.big={txt:'',kind:'',t:0,age:0}; S.reachT=0; S.charge=-1; S.pickPause=0;
   var hintSeen=false; try{ hintSeen=!!localStorage.getItem('sand_hint1'); }catch(e){}
-  S.tip=7; S.tipText=(i===0&&!hintSeen?'ارمي دودة ✦.. هيشمّها وينزل ياكلها':'يلا، امسكه!');
+  S.tip=7; S.tipText=(i===0&&!hintSeen?'خد دودة من توتا بـ ◀.. واستنى يجوع':'يلا، امسكه!');
   hudScore();
   bakeStage(i);
   document.getElementById('objective').textContent=((i+1)+'/٣ · '+STAGES[i].name).replace('1/','١/').replace('2/','٢/').replace('3/','٣/');
@@ -910,13 +935,23 @@ function birdWX(){
   if(B.state==='eat') return B.holdX;
   return S.dist+B.lead;
 }
+function throwRange(){ var c=Math.min(1,Math.max(0,S.charge||0)/0.62); return 120+150*c; }
 function throwCarrot(){
   if(!S||S.mode!=='play') return;
-  if(S.ammo<=0 || S.traps.length>=2) return;
+  if(S.charge>=0){ doThrow(); return; }
+  if(S.ammo<=0){ sfx('miss'); bigPrompt('مفيش دود!','bad'); return; }
+  if(S.traps.length>=1) return;
+  S.charge=0;
+}
+function doThrow(){
+  if(!S||S.mode!=='play') return;
+  if(S.charge<0) return;
+  var rng=throwRange(); S.charge=-1;
+  if(S.ammo<=0||S.traps.length>=1) return;
   S.ammo--; hudAmmo();
   try{ if(!localStorage.getItem('sand_hint1')) localStorage.setItem('sand_hint1','1'); }catch(e){}
-  var tw=S.dist+Math.min(Math.max(200,W-FOX_SX-46),Math.max(200,S.bird.lead+150));
-  S.traps.push({wx:tw, age:0, taken:false, landed:false, dur:0.30, from:S.dist+40});
+  var tw=S.dist+Math.min(Math.max(110,W-FOX_SX-40),rng);
+  S.traps.push({wx:tw, age:0, taken:false, landed:false, dur:0.20, from:S.dist+40});
   sfx('throw');
   if(S.stage===0 && !S.hintDone){ S.hintDone=true; S.tipText='استنى ينزل ياكل.. واجري عليه!'; S.tip=2.6; }
 }
@@ -935,12 +970,6 @@ function spawnAhead(){
     S.props.push({wx:x, type:t, h:hh});
     S.nextProp=x+rnd(tune.propGap[0],tune.propGap[1]);
   }
-  while(S.nextPick<far){
-    var px=S.nextPick;
-    S.picks.push({wx:px, got:false, bob:Math.random()*6.28});
-    S.friends.push({wx:px-125, hop:0, given:false});
-    S.nextPick=px+rnd(tune.pickGap[0],tune.pickGap[1]);
-  }
   S.props=S.props.filter(function(p){ return p.wx>cam-200; });
   while(S.nextCoin<far){
     var cx0=S.nextCoin, n=3+((Math.random()*3)|0), up=Math.random()<0.45;
@@ -951,8 +980,6 @@ function spawnAhead(){
     S.nextCoin=cx0+n*38+rnd(420,760);
   }
   S.coins=S.coins.filter(function(c){ return c.wx>cam-200 && !c.got; });
-  S.picks=S.picks.filter(function(p){ return p.wx>cam-200; });
-  S.friends=S.friends.filter(function(p){ return p.wx>cam-240; });
 }
 
 /* ---------------- update ---------------- */
@@ -965,12 +992,15 @@ function update(dt){
   if(S.flash>0) S.flash=Math.max(0,S.flash-dt*2.2);
   if(S.tip>0) S.tip=Math.max(0,S.tip-dt);
   if(S.big&&S.big.t>0){ S.big.age+=dt; S.big.t-=dt; if(S.big.t<=0){ S.big.txt=''; } }
+  if(S.charge>=0) S.charge=Math.min(0.62,S.charge+dt);
+  if(S.pickPause>0) S.pickPause=Math.max(0,S.pickPause-dt);
   var F=S.fox, B=S.bird;
 
   if(S.mode==='play'){
     spawnAhead();
     var tune=STAGE_TUNE[S.stage];
     var target=keys.right?SPRINT:(keys.left?BACK:RUN);
+    if(S.pickPause>0) target=0;
     /* while the worm is out and زقزوق is coming down you creep up, so you cannot sprint past him */
     var baitAir=false;
     for(var bi=0;bi<S.traps.length;bi++){ if(!S.traps[bi].landed){ baitAir=true; break; } }
@@ -1007,21 +1037,6 @@ function update(dt){
     if(B.state==='fly'||B.state==='spook'){
       var want=ALT0+Math.sin(S.t*1.5)*15;
       B.alt+=(want-B.alt)*Math.min(1,dt*3);
-      for(var i=0;i<S.traps.length;i++){
-        var tr=S.traps[i];
-        if(tr.taken || !tr.landed) continue;
-        if(Math.abs(tr.wx-birdWX())<tune.lure){
-          var fromX=birdWX();
-          tr.taken=true; B.trap=tr; B.t=0; B.fromX=fromX; B.holdX=tr.wx;
-          B.dur=Math.min(0.55,Math.max(0.18,Math.abs(tr.wx-fromX)/880*tune.dive));
-          B.x0=(FOX_SX+B.lead)-(fromX-S.cam);
-          B.dir=(tr.wx>=fromX)?1:-1;
-          B.noticeT=0.30; B.noticeAlt=B.alt; B.spook=0;
-          B.state='notice';
-          sfx('notice');
-          break;
-        }
-      }
     } else if(B.state==='notice'){
       B.noticeT-=dt;
       B.alt+=(B.noticeAlt-B.alt)*Math.min(1,dt*6);
@@ -1031,7 +1046,7 @@ function update(dt){
       var k=Math.min(1,B.t/B.dur);
       B.alt=ALT0*(1-k*k);
       if(k>=1){
-        B.state='eat'; B.eat=tune.eat; B.alt=0; B.peck=0;
+        B.state='eat'; B.eat=tune.eat; B.alt=0; B.peck=0; B.hunger=0.12; B.hPhase=1;
         S.slow=0.55; S.zoom=1; sfx('slow');
         sparkle(birdSX(), GY-20, 8); dust(birdSX(), GY, 5);
         bigPrompt('الحقه دلوقتي!','go');
@@ -1056,32 +1071,35 @@ function update(dt){
     /* trap carrots */
     for(var t2=0;t2<S.traps.length;t2++){
       var tt=S.traps[t2]; tt.age+=dt;
-      if(!tt.landed && tt.age>=tt.dur){ tt.landed=true; tt.land=0.34; sparkle(tt.wx-S.cam, GY-26, 7); sfx('bait'); }
+      if(!tt.landed && tt.age>=tt.dur){ tt.landed=true; tt.land=0.34; sparkle(tt.wx-S.cam, GY-26, 7); sfx('bait'); baitLanded(tt); }
       if(tt.land>0) tt.land=Math.max(0,tt.land-dt);
     }
     S.traps=S.traps.filter(function(t){ return t.age<tune.trapLife || t.taken; });
 
-    /* pickups */
-    for(var p=0;p<S.picks.length;p++){
-      var pk=S.picks[p];
-      if(!pk.got && Math.abs(pk.wx-S.dist)<40){
-        pk.got=true; if(S.ammo<3){ S.ammo++; hudAmmo(true); sfx('pick'); }
-        sparkle(FOX_SX+16, GY-52, 8);
+    /* توتا: digs one worm at a time, you have to go back to her for it */
+    var T=S.tuta;
+    if(T.hop>0) T.hop=Math.max(0,T.hop-dt);
+    var ttx=S.dist-86;
+    if(T.wx<ttx) T.wx=Math.min(ttx,T.wx+430*dt);
+    else if(T.wx>ttx+8) T.wx=Math.max(ttx,T.wx-230*dt);
+    if(T.state==='follow'){
+      if(S.ammo<2){ T.timer-=dt; if(T.timer<=0){ T.state='dig'; T.timer=tune.digT; } }
+    } else if(T.state==='dig'){
+      T.timer-=dt;
+      if(T.timer<=0){ T.state='hold'; T.ready=true; T.hop=0.55; sfx('bait'); }
+    } else if(T.state==='hold'){
+      if(T.ready && S.ammo<2 && Math.abs(T.wx-S.dist)<58){
+        S.ammo++; hudAmmo(true); sfx('pick'); S.pickPause=0.30;
+        sparkle(FOX_SX-40,GY-46,6);
+        T.ready=false; T.state='follow'; T.timer=tune.digI;
       }
     }
-    /* friends hop */
-    for(var f=0;f<S.friends.length;f++){
-      var fr=S.friends[f];
-      if(!fr.given && S.dist>fr.wx-40){ fr.given=true; fr.hop=0.7; }
-      if(fr.hop>0) fr.hop=Math.max(0,fr.hop-dt);
-    }
 
-    /* keep a carrot within reach: توتا's supply never runs dry */
-    if(S.ammo<=0){
-      var hasPick=false;
-      for(var pi=0;pi<S.picks.length;pi++){ var pkk=S.picks[pi]; if(!pkk.got && pkk.wx>S.dist+40 && pkk.wx<S.dist+950){ hasPick=true; break; } }
-      if(!hasPick) S.picks.push({wx:S.dist+430, got:false, bob:Math.random()*6.28});
-    }
+    /* زقزوق's hunger: he only dives when the meter is high */
+    B.hunger+=B.hPhase*tune.hR*dt;
+    if(B.hunger>=1){ B.hunger=1; B.hPhase=-1; }
+    if(B.hunger<=0){ B.hunger=0; B.hPhase=1; }
+    B.hungry=B.hunger>0.62;
     /* coins */
     for(var c2=0;c2<S.coins.length;c2++){
       var cn=S.coins[c2];
@@ -1107,9 +1125,8 @@ function update(dt){
     }
 
     /* catch check: he must be on the ground eating, and the prompt gets a beat */
-    if(B.state==='eat' && B.peck>0.30 && B.alt<20){
-      var grab=Math.min(115,88+25*B.peck);
-      if(Math.abs(birdWX()-S.dist)<grab){ doCatch(); return; }
+    if(B.state==='eat' && B.alt<20){
+      if(Math.abs(birdWX()-S.dist)<56){ doCatch(); return; }
     }
 
     /* fail by lead */
@@ -1158,6 +1175,31 @@ function updateParts(dt){
 function dust(x,y,n){ for(var i=0;i<n;i++) S.parts.push({x:x+rnd(-10,10),y:y-rnd(0,6),vx:rnd(-60,-10),vy:rnd(-40,-5),gr:120,life:rnd(0.3,0.6),t:0,kind:'dust',s:rnd(3,6)}); }
 function sparkle(x,y,n){ for(var i=0;i<n;i++) S.parts.push({x:x,y:y,vx:rnd(-90,90),vy:rnd(-140,-20),gr:260,life:rnd(0.4,0.8),t:0,kind:'star',s:rnd(2,4)}); }
 function bubble(txt){ S.tipText=txt; S.tip=1.1; }
+function baitLanded(tr){
+  var B=S.bird, tune=STAGE_TUNE[S.stage];
+  if(B.state!=='fly'&&B.state!=='spook') return;      /* he is busy, the worm just lies there */
+  var d=Math.abs(tr.wx-birdWX());
+  if(!B.hungry){
+    S.traps=S.traps.filter(function(t){ return t!==tr; });
+    B.lead=Math.min(MAXLEAD,B.lead+tune.pen); B.spook=0.7; sfx('miss');
+    bigPrompt('مش جيعان!','bad'); sparkle(tr.wx-S.cam,GY-30,6);
+    return;
+  }
+  if(d>tune.far){
+    S.traps=S.traps.filter(function(t){ return t!==tr; });
+    B.lead=Math.min(MAXLEAD,B.lead+tune.pen); B.spook=0.7; sfx('miss');
+    bigPrompt('بعيدة!','bad'); sparkle(tr.wx-S.cam,GY-30,6);
+    return;
+  }
+  var fromX=birdWX();
+  tr.taken=true; B.trap=tr; B.t=0; B.fromX=fromX; B.holdX=tr.wx;
+  B.dur=Math.min(0.55,Math.max(0.18,Math.abs(tr.wx-fromX)/880*tune.dive));
+  B.x0=(FOX_SX+B.lead)-(fromX-S.cam);
+  B.dir=(tr.wx>=fromX)?1:-1;
+  B.noticeT=0.30; B.noticeAlt=B.alt; B.spook=0;
+  B.state='notice';
+  sfx('notice');
+}
 function bigPrompt(txt,kind){ S.big={txt:txt,kind:kind,t:(kind==='go'?999:1.05),age:0}; }
 function birdSX(){
   var B=S.bird, cam=S.cam;
@@ -1175,7 +1217,7 @@ function hudCue(dt){
   var flying=(B.state==='fly'||B.state==='spook');
   var bait=false;
   for(var i=0;i<S.traps.length;i++){ if(S.traps[i].landed && !S.traps[i].taken){ bait=true; break; } }
-  var out=flying && B.lead>MAXLEAD*0.70;
+  var out=flying && B.lead>MAXLEAD*0.66;
   btnT.classList.toggle('urge', !!out && S.ammo>0 && !bait);
   if(btnR) btnR.classList.toggle('go', B.state==='eat');
   if(out && S.ammo>0 && !bait){ S.reachT=(S.reachT||0)+dt; } else { S.reachT=0; btnT.classList.remove('pulse'); }
@@ -1203,21 +1245,32 @@ function render(){
       shadow(g,px,GY+2,pr.h*0.62,pr.h*0.20,0.22);
       drawProp(g,pr.type,px,GY+2,pr.h*1.35);
     }
-    /* friends (توتا) */
-    for(var f=0;f<S.friends.length;f++){
-      var fr=S.friends[f], fx=fr.wx-cam;
-      if(fx<-90||fx>W+90) continue;
-      var hop=fr.hop>0?Math.sin((0.7-fr.hop)/0.7*Math.PI)*16:0;
-      shadow(g,fx,GY-7,RB_H*0.28,RB_H*0.085,0.26);
-      drawSprite(g,'rabbit',fx,GY-7-hop,RB_H*0.82,{rot:hop>0?-0.06:0});
-      /* توتا digs the worms and hands them over */
-      if(!fr.given){
-        var cw=fx+RB_H*0.20, ch=GY-7-hop-RB_H*0.44;
-        drawWorm(g,cw,ch,RB_H*0.21,-0.35,S.t*1.9);
-        drawWorm(g,cw+RB_H*0.030,ch+RB_H*0.060,RB_H*0.18,-0.15,S.t*1.9+1.4);
-        g.fillStyle='rgba(150,110,74,.95)';
-        g.beginPath(); g.ellipse(fx-RB_H*0.30,GY-4,RB_H*0.16,RB_H*0.055,0,0,Math.PI*2); g.fill();
-        drawWorm(g,fx-RB_H*0.30,GY-8,RB_H*0.15,-0.9,S.t*1.6);
+    /* توتا: she digs the worms and carries them for you */
+    if(S.tuta){
+      var TT=S.tuta, tfx=TT.wx-cam;
+      if(tfx>-110&&tfx<W+110){
+        var thop=TT.hop>0?Math.sin((0.55-TT.hop)/0.55*Math.PI)*18:0;
+        var digging=(TT.state==='dig');
+        var crouch=digging?RB_H*0.10:0;
+        shadow(g,tfx,GY-7,RB_H*0.28,RB_H*0.085,0.26);
+        drawSprite(g,'rabbit',tfx,GY-7-thop+crouch,RB_H*0.82,{rot:digging?-0.20:(TT.state==='hold'?0.05:0)});
+        if(digging){
+          g.fillStyle='rgba(150,110,74,.95)';
+          g.beginPath(); g.ellipse(tfx-RB_H*0.26,GY-4,RB_H*0.15,RB_H*0.05,0,0,Math.PI*2); g.fill();
+          for(var dg=0;dg<3;dg++){
+            var dph=(S.t*2.2+dg*0.7)%1;
+            g.fillStyle='rgba(160,120,80,'+(0.8*(1-dph)).toFixed(2)+')';
+            g.beginPath(); g.arc(tfx-RB_H*0.24+Math.sin(dph*6)*8, GY-6-dph*26, 2.4+dph*2, 0, 6.3); g.fill();
+          }
+        }
+        if(TT.ready){
+          var cw2=tfx+RB_H*0.20, ch2=GY-7-thop-RB_H*0.42;
+          g.save(); g.globalAlpha=0.30+0.20*Math.sin(S.t*6);
+          var gl2=g.createRadialGradient(cw2,ch2,2,cw2,ch2,RB_H*0.34);
+          gl2.addColorStop(0,'rgba(255,214,102,.95)'); gl2.addColorStop(1,'rgba(255,214,102,0)');
+          g.fillStyle=gl2; g.beginPath(); g.arc(cw2,ch2,RB_H*0.34,0,Math.PI*2); g.fill(); g.restore();
+          drawWorm(g,cw2,ch2,RB_H*0.26,-0.30,S.t*2.2);
+        }
       }
     }
     /* traps */
@@ -1246,17 +1299,18 @@ function render(){
       var kx2=co.wx-cam; if(kx2<-40||kx2>W+40) continue;
       drawBerry(g,kx2,GY-co.y+Math.sin(S.t*3+co.bob)*3,Math.max(13,FOX_H*0.19),S.t+co.bob);
     }
-    /* pickups */
-    for(var p=0;p<S.picks.length;p++){
-      var pk=S.picks[p]; if(pk.got) continue;
-      var kx=pk.wx-cam;
-      if(kx<-60||kx>W+60) continue;
-      g.save(); g.globalAlpha=.26;
-      var gl=g.createRadialGradient(kx,GY-14,2,kx,GY-14,30);
-      gl.addColorStop(0,'rgba(255,214,102,.9)'); gl.addColorStop(1,'rgba(255,214,102,0)');
-      g.fillStyle=gl; g.beginPath(); g.ellipse(kx,GY-12,30,17,0,0,Math.PI*2); g.fill(); g.restore();
-      shadow(g,kx,GY+3,13,4,0.20);
-      drawWorm(g,kx,GY-10,36,-0.06,S.t*1.7+pk.bob);
+    /* aim marker while the throw button is held */
+    if(S.charge>=0 && S.mode==='play'){
+      var aimx=S.dist+Math.min(Math.max(110,W-FOX_SX-40),throwRange())-cam;
+      var ap=0.55+0.45*Math.sin(S.t*10);
+      g.save();
+      g.strokeStyle='rgba(255,214,102,'+ap.toFixed(2)+')'; g.lineWidth=3;
+      g.beginPath(); g.ellipse(aimx,GY+4,26,9,0,0,Math.PI*2); g.stroke();
+      g.setLineDash([6,7]); g.lineWidth=2; g.strokeStyle='rgba(255,214,102,.45)';
+      g.beginPath(); g.moveTo(FOX_SX+20,GY-FOX_H*0.42); g.lineTo(aimx,GY-10); g.stroke();
+      g.setLineDash([]);
+      drawWorm(g,aimx,GY-13,30,-0.05,S.t*2);
+      g.restore();
     }
     /* fox */
     var fx2=FOX_SX, fy=GY+F.y;
@@ -1343,6 +1397,7 @@ function render(){
         g.closePath(); g.fill(); }
       g.restore();
     }
+    if(B.state==='fly'||B.state==='spook'||B.state==='notice') drawHunger(g,bx,by-BIRD_H*1.18,B.hunger,B.hungry,BIRD_H);
     if(S.big && S.big.txt && S.big.t>0) drawBigPrompt(g,S.big,bx,by-BIRD_H*1.05,W,H);
     /* speech bubble */
     if(S.tip>0 && S.tipText){ g.save(); g.globalAlpha=Math.min(1,S.tip*2); drawBubble(g,Math.min(W-70,FOX_SX+70),GY-FOX_H-18,S.tipText,0.9); g.restore(); }
@@ -1399,9 +1454,9 @@ function startScreen(){
     '<p class="series">مغامرو الوادي السحري</p>'+
     '<h1>زقزوق سرق ساندوتش فلفول!</h1>'+
     castRow()+
-    '<p>زقزوق خطف الساندوتش وطار بيه. اجري وراه في الحديقة، واستخدم دودة توتا كمصيدة.</p>'+
-    '<div class="how"><span>▶︎ اجري وراه</span><span>⬆︎ نطّ</span><span>✦ ارمي دودة</span></div>'+
-    '<p class="small">أول ما ينزل ياكل الدودة، اجري عليه والمسه قبل ما يطير تاني.</p>'+
+    '<p>زقزوق خطف الساندوتش وطار بيه. اجري وراه، وخد دود من توتا، وارميه له لما يجوع.</p>'+
+    '<div class="how"><span>▶︎ اجري وراه</span><span>◀︎ ارجع لتوتا</span><span>⬆︎ نطّ</span></div>'+
+    '<p class="small">خد دودة من توتا بـ ◀. استنى يجوع (المؤشر الدهبي)، امسك ✦ لحد ما الدايرة توصل لزقزوق وسيبها، واجري عليه والمسه.</p>'+
     '<button class="start" data-act="play">يلا نلعب</button>'
   );
 }
@@ -1459,7 +1514,7 @@ function loseScreen(reason){
     '<h1>زقزوق طار بالساندوتش!</h1>'+
     castRow()+
     '<p>'+(reason||'زقزوق سبقك')+'</p>'+
-    '<p class="small">نصيحة: اجري بـ ▶︎ عشان تقرّب، وارمي دودة بـ ✦ قبل ما يبعد.</p>'+
+    '<p class="small">نصيحة: ارجع لتوتا بـ ◀ وخد دودة، وارميهاله وقت ما يكون جعان وقريب.</p>'+
     '<button class="start" data-act="retry">حاول تاني</button>'+
     '<button class="start alt" data-act="again">من الأول</button>'
   );
@@ -1469,7 +1524,7 @@ function lose(reason){ if(S.mode==='play') loseScreen(reason); }
 /* ---- input ---- */
 var KEYMAP={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump', ' ':'jump',Spacebar:'jump',KeyA:'left',KeyD:'right',KeyW:'jump',KeyX:'throw',KeyJ:'throw',ShiftLeft:'right'};
 function setKey(k,v){
-  if(k==='throw'){ if(v) throwCarrot(); return; }
+  if(k==='throw'){ if(v) throwCarrot(); else doThrow(); return; }
   if(keys[k]!==v) keys[k]=v;
 }
 document.addEventListener('keydown',function(e){

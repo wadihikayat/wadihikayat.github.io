@@ -35,6 +35,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b26;fon
 #timer{font-variant-numeric:tabular-nums;transition:color .2s;font-size:clamp(13.5px,3.9vw,17px)}
 .start.alt{background:linear-gradient(180deg,#2b6f5f,#1c4f45);border-color:#8fc9b6;margin-top:8px;font-size:15px;padding:9px 22px}
 #timer.warn{color:#ffb0a0}
+#build{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:8;direction:ltr;
+ font:700 11px/1 system-ui,Arial,Helvetica,sans-serif;letter-spacing:.5px;color:#fff;opacity:.6;
+ background:#0b3a34b3;border:1px solid #ffffff2e;border-radius:8px;padding:4px 7px;pointer-events:none}
 #controls{direction:ltr;position:fixed;bottom:calc(env(safe-area-inset-bottom) + 14px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;opacity:0;transition:opacity .3s}
 #controls.on{opacity:1}
 .group{display:flex;gap:10px;pointer-events:auto}
@@ -118,6 +121,7 @@ p{line-height:1.65;margin:6px 0 10px;font-size:13.5px}
  <div class="panel" id="objective">المهمة: اجمع البلورات وافتح سر الشجرة</div>
  <div class="panel" id="timer">07:00</div>
 </div>
+<div id="build">v41</div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-key="left" aria-label="شمال">◀︎</button><button class="ctrl" data-key="right" aria-label="يمين">▶︎</button></div>
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="dash" aria-label="اندفاع">✦</button></div>

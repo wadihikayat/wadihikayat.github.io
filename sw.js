@@ -1,5 +1,5 @@
 /* وادي الحكايات — offline hub */
-const VERSION = 'v31';
+const VERSION = 'v32';
 const CORE_CACHE = 'hub-core-' + VERSION;
 const GAME_CACHE = 'hub-games-' + VERSION;
 const FONT_CACHE = 'hub-fonts-' + VERSION;

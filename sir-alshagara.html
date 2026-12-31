@@ -310,7 +310,7 @@ var STAGES = [
             { x: 1320, w: 280, drop: 110 }, { x: 1680, w: 340, drop: 40 }, { x: 2100, w: 300, drop: 90 },
             { x: 2480, w: 320, drop: 0 }, { x: 2860, w: 260, drop: 60 }],
     gems: [[240, 0], [680, 1], [1450, 3], [2200, 5]],
-    mons: [['boar', 1000, 2], ['cobra', 1450, 3]],
+    mons: [['boar', 1000, 2, 'spider'], ['cobra', 1450, 3]],
     gate: 3000
   },
   {
@@ -325,7 +325,7 @@ var STAGES = [
             { x: 1320, w: 260, drop: 95 }, { x: 1660, w: 320, drop: 25 }, { x: 2060, w: 280, drop: 105 },
             { x: 2420, w: 320, drop: 35 }, { x: 2820, w: 340, drop: 0 }],
     gems: [[220, 0], [700, 1], [1420, 3], [2520, 6]],
-    mons: [['wolf', 1000, 2], ['boar', 1700, 4], ['cobra', 2100, 5]],
+    mons: [['wolf', 1000, 2, 'frog'], ['boar', 1700, 4], ['cobra', 2100, 5, 'wasp']],
     gate: 3120
   },
   {
@@ -340,7 +340,7 @@ var STAGES = [
             { x: 1420, w: 280, drop: 100 }, { x: 1800, w: 340, drop: 30 }, { x: 2220, w: 300, drop: 95 },
             { x: 2620, w: 320, drop: 20 }, { x: 2980, w: 300, drop: 70 }],
     gems: [[260, 0], [700, 1], [1500, 3], [1900, 4], [2700, 6]],
-    mons: [['wolf', 1050, 2], ['cobra', 2660, 6]],
+    mons: [['wolf', 1050, 2, 'spider'], ['cobra', 2660, 6]],
     gate: 3200
   },
   {
@@ -355,7 +355,7 @@ var STAGES = [
             { x: 1340, w: 260, drop: 105 }, { x: 1680, w: 300, drop: 35 }, { x: 2060, w: 280, drop: 110 },
             { x: 2420, w: 300, drop: 40 }, { x: 2800, w: 300, drop: 0 }, { x: 3120, w: 240, drop: 60 }],
     gems: [[240, 0], [660, 1], [1400, 3], [2100, 5], [2850, 7]],
-    mons: [['cobra', 1000, 2], ['boar', 1720, 4], ['wolf', 2840, 7]],
+    mons: [['cobra', 1000, 2, 'wasp'], ['boar', 1720, 4], ['wolf', 2840, 7]],
     gate: 3300
   },
   {
@@ -369,7 +369,7 @@ var STAGES = [
     plats: [{ x: 0, w: 600, drop: 0 }, { x: 680, w: 320, drop: 60 }, { x: 1080, w: 360, drop: 10 },
             { x: 1520, w: 340, drop: 70 }, { x: 1940, w: 660, drop: 0 }],
     gems: [[300, 0], [760, 1], [1180, 2], [1620, 3], [1900, 4]],
-    mons: [['boar', 1120, 2], ['wolf', 1700, 3], ['cobra', 2000, 4]],
+    mons: [['boar', 1120, 2, 'frog'], ['wolf', 1700, 3], ['cobra', 2000, 4]],
     gate: 0
   }
 ];
@@ -418,7 +418,7 @@ function buildMons() {
   var st = stage();
   mons = st.mons.map(function (m, i) {
     var p = st.plats[m[2]];
-    return { type: m[0], x: m[1], y: platTop(p), plat: m[2], dir: i % 2 ? -1 : 1,
+    return { type: m[0], art: m[3] || m[0], x: m[1], y: platTop(p), plat: m[2], dir: i % 2 ? -1 : 1,
       min: p.x + 30, max: p.x + p.w - 30, alive: true, ph: i * 1.7, t: 0, hop: 0, hp: 1, dead: 0, rot: 0, dvx: 0, dvy: 0, spin: 0 };
   });
 }
@@ -2670,14 +2670,19 @@ function drawMon(m) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   var wk = m.t * (m.type === 'wasp' ? 3.2 : 7) + m.ph;
-  if (m.type === 'snake') monSnake(m, atk, wk, dying);
-  else if (m.type === 'spider') monSpider(m, atk, wk, dying);
-  else if (m.type === 'wasp') monWasp(m, atk, wk, dying);
-  else if (m.type === 'beetle') monBeetle(m, atk, wk, dying);
-  else if (m.type === 'boar') monBoar(m, atk, wk, dying);
-  else if (m.type === 'wolf') monWolf(m, atk, wk, dying);
-  else if (m.type === 'cobra') monCobra(m, atk, wk, dying);
-  else monFrog(m, atk, wk, dying);
+  // the face is drawn from m.art, the movement and the hit box still come from
+  // m.type: a new creature can wear a spider, frog or wasp face and walk, warn,
+  // lunge and hurt exactly like the monster whose place it took
+  var art = m.art || m.type;
+  if (art === 'spider') monSpider(m, atk, wk, dying);
+  else if (art === 'wasp') monWasp(m, atk, wk, dying);
+  else if (art === 'frog') monFrog(m, atk, wk, dying);
+  else if (art === 'snake') monSnake(m, atk, wk, dying);
+  else if (art === 'beetle') monBeetle(m, atk, wk, dying);
+  else if (art === 'boar') monBoar(m, atk, wk, dying);
+  else if (art === 'wolf') monWolf(m, atk, wk, dying);
+  else if (art === 'cobra') monCobra(m, atk, wk, dying);
+  else monBeetle(m, atk, wk, dying);
   ctx.restore();
 }
 
@@ -3180,6 +3185,12 @@ function monCobra(m, atk, wk, dying) {
 // bottom edge, drawn at about the width the drawn shape used to take on screen.
 // Hit boxes are untouched: they live in the monster update, not here.
 function drawMonSprite(img, w, h, footY, m, dying) {
+  var lean = 0;
+  if (!dying) {
+    if (m.chW > 0) lean = -0.09;        // winding up: rocks back, same 0.5s the boar takes
+    else if (m.chL > 0) lean = 0.12;    // lunging: leans in, same 0.6s
+  }
+  if (lean) ctx.rotate(lean);
   if (dying) {
     var d = clamp(m.dead / 0.9, 0, 1);
     ctx.save();

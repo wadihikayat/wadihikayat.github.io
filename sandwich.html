@@ -70,6 +70,8 @@ p{line-height:1.6;margin:5px 0 8px;font-size:13px}
   .start{padding:8px 20px;font-size:15px}
   .small{display:none}
 }
+.sandrow{display:flex;justify-content:center;margin:2px 0 6px;}
+.sandrow svg{filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));}
 </style>
 </head>
 <body>
@@ -79,7 +81,7 @@ p{line-height:1.6;margin:5px 0 8px;font-size:13px}
  <div class="panel" id="objective">المرحلة ١/٣ · حديقة البيت</div>
  <div class="panel" id="lead"><span id="leadLbl">سبق زقزوق</span><span id="leadBar"><span id="leadFill"></span></span></div>
 </div>
-<div id="build">v1</div>
+<div id="build">v2</div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-key="left" aria-label="ابطأ">◀︎</button><button class="ctrl" data-key="right" aria-label="اجري">▶︎</button></div>
  <div class="group"><button class="ctrl" data-key="jump" aria-label="نطّ">⬆︎</button><button class="ctrl" data-key="throw" aria-label="ارمي الجزرة">✦</button></div>
@@ -252,6 +254,38 @@ function bakeStage(st){
       var tx=SW*spots[i], th=hs*(0.40+((i*37)%5)*0.032);
       treeShape(g,tx,base-hs*0.02,th,S.tree,S.treeDark,hs*0.024,S.trunk);
     }
+    /* ---- stage-specific set dressing ---- */
+    if(st===2){
+      /* the tree road: giant trunks rising out of the frame, canopy overhead */
+      var giant=[0.10,0.42,0.74];
+      for(var gi=0;gi<giant.length;gi++){
+        var gx0=SW*giant[gi], gw=hs*0.075;
+        var tg=g.createLinearGradient(gx0,0,gx0+gw,0);
+        tg.addColorStop(0,'#6d4526'); tg.addColorStop(.45,'#8a5a34'); tg.addColorStop(1,'#543218');
+        g.fillStyle=tg; g.fillRect(gx0, -20, gw, base+20);
+        g.fillStyle='rgba(255,220,150,.15)'; g.fillRect(gx0+gw*0.10, -20, gw*0.16, base+20);
+        g.fillStyle='rgba(40,22,10,.22)'; g.fillRect(gx0+gw*0.72, -20, gw*0.28, base+20);
+        /* roots */
+        g.fillStyle='#5c3a20';
+        g.beginPath(); g.moveTo(gx0-gw*0.6, base); g.quadraticCurveTo(gx0, base-hs*0.12, gx0+gw*0.4, base-hs*0.02); g.lineTo(gx0+gw*0.4, base); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(gx0+gw*1.6, base); g.quadraticCurveTo(gx0+gw, base-hs*0.10, gx0+gw*0.6, base-hs*0.02); g.lineTo(gx0+gw*0.6, base); g.closePath(); g.fill();
+      }
+      /* canopy overhead: a leafy band hanging into the frame */
+      g.fillStyle='#2b6330';
+      for(var cx3=-60;cx3<SW+80;cx3+=hs*0.085){
+        var cr=hs*0.085+Math.sin(cx3*0.7)*hs*0.014;
+        g.beginPath(); g.ellipse(cx3, hs*0.015, cr*1.15, cr*0.92, 0,0,Math.PI*2); g.fill();
+      }
+      g.fillStyle='#356f37';
+      for(var cx5=-40;cx5<SW+60;cx5+=hs*0.062){
+        var cr2=hs*0.052+Math.cos(cx5*1.1)*hs*0.010;
+        g.beginPath(); g.ellipse(cx5, hs*0.075, cr2*1.1, cr2*0.75, 0,0,Math.PI*2); g.fill();
+      }
+      g.fillStyle='rgba(255,208,120,.20)';
+      for(var cx4=-20;cx4<SW+40;cx4+=hs*0.11){
+        g.beginPath(); g.ellipse(cx4, hs*0.125, hs*0.040, hs*0.014, 0,0,Math.PI*2); g.fill();
+      }
+    }
     /* soft haze over the treeline */
     var hz=g.createLinearGradient(0,base-hs*0.62,0,base);
     hz.addColorStop(0,rgba(S.haze,0)); hz.addColorStop(.42,rgba(S.haze,.26)); hz.addColorStop(1,rgba(S.haze,.10));
@@ -277,6 +311,40 @@ function bakeStage(st){
         }
         g.fillStyle=rgba(S.flower2,.9);
         g.beginPath(); g.arc(x-rr*0.5, base-rr*0.7, hs*0.006,0,Math.PI*2); g.fill();
+      }
+    }
+    /* market stalls along the street */
+    if(st===1){
+      for(var si=0;si<5;si++){
+        var sx0=SW*(0.04+si*0.235), aw=hs*0.34, ay=base-hs*0.30;
+        g.fillStyle='#8d5f36';
+        g.fillRect(sx0, ay, hs*0.012, hs*0.30);
+        g.fillRect(sx0+aw, ay, hs*0.012, hs*0.30);
+        var stripes=7, sw2=aw/stripes;
+        for(var k2=0;k2<stripes;k2++){
+          g.fillStyle=(k2%2)?'#f6f2e4':'#d95f45';
+          g.beginPath();
+          g.moveTo(sx0-6+k2*sw2, ay);
+          g.lineTo(sx0-6+(k2+1)*sw2, ay);
+          g.lineTo(sx0-6+(k2+1)*sw2, ay+hs*0.042);
+          g.lineTo(sx0-6+k2*sw2, ay+hs*0.056);
+          g.closePath(); g.fill();
+        }
+        g.fillStyle='#b3854e';
+        g.fillRect(sx0-hs*0.004, ay+hs*0.19, aw+hs*0.008, hs*0.052);
+        g.fillStyle='rgba(0,0,0,.18)';
+        g.fillRect(sx0-hs*0.004, ay+hs*0.19, aw+hs*0.008, hs*0.009);
+        var pc=['#e8622f','#f0a52c','#6fae3c','#c0432f'];
+        for(var pi=0;pi<8;pi++){
+          g.fillStyle=pc[(pi+si)%4];
+          g.beginPath(); g.arc(sx0+hs*0.008+pi*aw/8.2, ay+hs*0.186, hs*0.0090, 0, Math.PI*2); g.fill();
+        }
+        g.fillStyle='#9c7340';
+        g.fillRect(sx0+hs*0.02, ay+hs*0.245, aw*0.40, hs*0.055);
+        g.fillRect(sx0+aw*0.56, ay+hs*0.245, aw*0.40, hs*0.055);
+        g.strokeStyle='rgba(90,60,30,.55)'; g.lineWidth=Math.max(1,hs*0.0025);
+        g.strokeRect(sx0+hs*0.02, ay+hs*0.245, aw*0.40, hs*0.055);
+        g.strokeRect(sx0+aw*0.56, ay+hs*0.245, aw*0.40, hs*0.055);
       }
     }
     /* grass tufts */
@@ -375,6 +443,36 @@ function drawGround(g,cam){
     g.beginPath(); g.ellipse(sx+unit2*0.72,gy+12,unit2*0.07,2.6,0,0,Math.PI*2); g.fill();
     g.fillStyle=rgba('#ffffff',.20);
     g.beginPath(); g.ellipse(sx+unit2*0.52,gy+3,unit2*0.09,2.4,0,0,Math.PI*2); g.fill();
+  }
+  /* stage path dressing */
+  if((BG.stage|0)===1){
+    /* cobbled market street */
+    var cu=Math.max(26,Math.min(W,H)*0.055), co=(cam*1.0)%cu;
+    g.save();
+    for(var cy2=gy-2;cy2<gy+15;cy2+=8){
+      for(var cx2=-cu;cx2<W+cu;cx2+=cu){
+        var ox=((cy2-gy)%16===0)?cu*0.5:0;
+        g.fillStyle=rgba(S.pathDeep,.30);
+        g.beginPath(); g.ellipse(cx2+co+ox, cy2, cu*0.42, 3.4, 0,0,Math.PI*2); g.fill();
+        g.fillStyle=rgba('#ffffff',.16);
+        g.beginPath(); g.ellipse(cx2+co+ox, cy2-1.6, cu*0.34, 2.2, 0,0,Math.PI*2); g.fill();
+      }
+    }
+    g.restore();
+  }
+  if((BG.stage|0)===2){
+    /* fallen leaves on the bank */
+    var lu=Math.max(48,Math.min(W,H)*0.11), lo=(cam*0.95)%lu;
+    g.save();
+    for(var li=-1;li<Math.ceil(W/lu)+1;li++){
+      for(var lr=0;lr<3;lr++){
+        var lx=li*lu-lo+lr*lu*0.31, ly2=gy+26+lr*Math.max(40,Math.min(W,H)*0.075)+((li*37)%13);
+        g.fillStyle=rgba(lr%2?'#d98a3c':'#b4552a',.55);
+        g.save(); g.translate(lx,ly2); g.rotate((li+lr)*0.7);
+        g.beginPath(); g.ellipse(0,0,Math.min(W,H)*0.011,Math.min(W,H)*0.005,0,0,Math.PI*2); g.fill(); g.restore();
+      }
+    }
+    g.restore();
   }
   /* path top highlight + shadow onto the bank */
   g.fillStyle=rgba('#ffffff',.22); g.fillRect(0,gy-3,W,1.6);
@@ -626,9 +724,9 @@ function startMusic(){
 var S=null;
 function rnd(a,b){ return a+Math.random()*(b-a); }
 var STAGE_TUNE=[
-  {pull:14, spook:262, eat:2.2, propGap:[400,660], pickGap:[520,760], propH:[30,38]},
-  {pull:19, spook:284, eat:1.8, propGap:[340,560], pickGap:[520,780], propH:[32,42]},
-  {pull:24, spook:300, eat:1.5, propGap:[300,480], pickGap:[560,820], propH:[34,46]}
+  {pull:14, spook:262, eat:2.2, lure:185, dive:1.00, trapLife:8.0, propGap:[400,660], pickGap:[520,760], propH:[30,38]},
+  {pull:19, spook:284, eat:1.8, lure:168, dive:0.86, trapLife:6.5, propGap:[340,560], pickGap:[520,780], propH:[32,42]},
+  {pull:24, spook:300, eat:1.5, lure:152, dive:0.74, trapLife:5.5, propGap:[300,480], pickGap:[560,820], propH:[34,46]}
 ];
 function newRun(){
   S={mode:'start', stage:0, dist:0, speed:0, t:0, shake:0, flash:0,
@@ -729,10 +827,10 @@ function update(dt){
         for(var i=0;i<S.traps.length;i++){
           var tr=S.traps[i];
           if(tr.taken || !tr.landed) continue;
-          if(Math.abs(tr.wx-birdWX())<175){
+          if(Math.abs(tr.wx-birdWX())<tune.lure){
             var fromX=birdWX();
             tr.taken=true; B.trap=tr; B.t=0; B.fromX=fromX; B.holdX=tr.wx;
-            B.dur=Math.min(1.05,Math.max(0.38,Math.abs(tr.wx-fromX)/880));
+            B.dur=Math.min(1.05,Math.max(0.34,Math.abs(tr.wx-fromX)/880*tune.dive));
             B.state='dive';
             sfx('spook'); bubble('جزرة!');
             break;
@@ -758,7 +856,7 @@ function update(dt){
 
     /* trap carrots */
     for(var t2=0;t2<S.traps.length;t2++){ var tt=S.traps[t2]; tt.age+=dt; if(!tt.landed && tt.age>=tt.dur) tt.landed=true; }
-    S.traps=S.traps.filter(function(t){ return t.age<8 || t.taken; });
+    S.traps=S.traps.filter(function(t){ return t.age<tune.trapLife || t.taken; });
 
     /* pickups */
     for(var p=0;p<S.picks.length;p++){
@@ -801,10 +899,15 @@ function update(dt){
   } else if(S.mode==='caught'){
     S.catchAnim+=dt;
     updateParts(dt);
-    if(S.catchAnim>1.15){
-      if(S.stage>=2){ winScreen(); }
-      else { clearScreen(); }
+    if(S.catchAnim>1.15){ clearScreen(); }
+  } else if(S.mode==='ending'){
+    S.catchAnim+=dt;
+    updateParts(dt);
+    if(S.catchAnim>0.95 && !S.endSpark){
+      S.endSpark=true;
+      for(var e=0;e<18;e++) sparkle(FOX_SX+FOX_H*0.30+Math.random()*40, GY-FOX_H*0.55-Math.random()*40, 1);
     }
+    if(S.catchAnim>2.1){ winScreen(); }
   } else {
     updateParts(dt);
   }
@@ -814,6 +917,7 @@ function doCatch(){
   var B=S.bird;
   B.state='caught'; S.mode='caught'; S.catchAnim=0; S.caught++;
   B.carry=false; B.drop=0;
+  if(S.stage>=2){ S.mode='ending'; S.endT=0; }
   sfx('catch');
   for(var i=0;i<14;i++) sparkle(FOX_SX+30+Math.random()*60, GY-40-Math.random()*80, 1);
   document.getElementById('controls').classList.remove('on');
@@ -918,7 +1022,20 @@ function render(){
     if(B.state==='caught') by=GY-B.alt+Math.sin(S.catchAnim*9)*20;
     drawSprite(g,flapFrame,bx,by+3,BIRD_H,{rot:brot,scY:flapSc});
     if(B.carry && B.state!=='caught'){ drawSandwich(g,bx+2,by-BIRD_H*0.92,26,Math.sin(S.t*4)*0.08); }
-    if(B.state==='caught'){
+    if(S.mode==='ending'){
+      var k=Math.min(1,S.catchAnim/0.85);
+      var sx0=bx, sy0=by-BIRD_H*0.9;
+      var sx1=FOX_SX+FOX_H*0.34, sy1=GY-FOX_H*0.52;
+      var arc=Math.sin(k*Math.PI)*FOX_H*0.55;
+      var held=k>=1;
+      drawSandwich(g, sx0+(sx1-sx0)*k, sy0+(sy1-sy0)*k-arc+(held?Math.sin(S.t*3.4)*2:0), 30, (1-k)*0.55);
+      if(held){
+        g.save(); g.globalAlpha=Math.min(0.5,(S.catchAnim-0.85)*1.2);
+        var rg2=g.createRadialGradient(sx1,sy1,2,sx1,sy1,FOX_H*0.9);
+        rg2.addColorStop(0,'rgba(255,240,170,.85)'); rg2.addColorStop(1,'rgba(255,240,170,0)');
+        g.fillStyle=rg2; g.beginPath(); g.arc(sx1,sy1,FOX_H*0.9,0,Math.PI*2); g.fill(); g.restore();
+      }
+    } else if(B.state==='caught'){
       var dy=Math.min(1,S.catchAnim/0.7);
       drawSandwich(g,bx-30-dy*10,by-BIRD_H*0.9+dy*(FOX_H*0.62),28,dy*0.5);
     }
@@ -1000,17 +1117,31 @@ function clearScreen(){
     '<button class="start" data-act="next">كمّل المطاردة</button>'
   );
 }
+function sandwichSVG(){
+  return '<svg class="sand" viewBox="0 0 120 86" width="108" height="77" aria-hidden="true">'+
+    '<ellipse cx="60" cy="78" rx="40" ry="5" fill="rgba(0,0,0,.20)"/>'+
+    '<path d="M12 36 Q60 2 108 36 Z" fill="#e6b463"/>'+
+    '<path d="M18 34 Q60 10 102 34 Z" fill="#f0c884" opacity=".55"/>'+
+    '<rect x="10" y="36" width="100" height="9" rx="4.5" fill="#f7e6b6"/>'+
+    '<rect x="13" y="43" width="94" height="7" rx="3.5" fill="#ef8a35"/>'+
+    '<circle cx="34" cy="46.5" r="3.2" fill="#ffb35c"/><circle cx="52" cy="46.5" r="3.2" fill="#ffb35c"/><circle cx="70" cy="46.5" r="3.2" fill="#ffb35c"/><circle cx="88" cy="46.5" r="3.2" fill="#ffb35c"/>'+
+    '<rect x="13" y="49" width="94" height="6" rx="3" fill="#7cbf4a"/>'+
+    '<path d="M12 55 h96 q7 0 7 8 v7 q0 8 -9 8 H14 q-9 0 -9 -8 v-7 q0 -8 7 -8 Z" fill="#d7a355"/>'+
+    '<path d="M8 60 q52 8 104 0" stroke="#c08c42" stroke-width="2.4" fill="none" opacity=".55"/>'+
+  '</svg>';
+}
 function winScreen(){
   S.mode='win';
   document.getElementById('controls').classList.remove('on');
   sfx('win');
   showOverlay(
-    '<p class="series">مغامرو الوادي السحري</p>'+
-    '<h1>رجّعت الساندوتش!</h1>'+
+    '<p class="series">مغامرو الوادي السحري · خلصت المراحل التلاتة</p>'+
+    '<h1>الساندوتش رجع في إيد فلفول!</h1>'+
+    '<div class="sandrow">'+sandwichSVG()+'</div>'+
     castRow()+
-    '<p>فلفول عضّ في الساندوتش… ولقى جواه جزر! توتا كانت عاملة ساندوتش جزر كله.</p>'+
-    '<p class="small">زقزوق ضحك، وتوتا ضحكت أكتر، وفلفول أكل الساندوتش كله.</p>'+
-    '<button class="start" data-act="again">العب تاني</button>'
+    '<p>فلفول شال الساندوتش وقعد على أول صخرة… وعضّ فيه. لقى جواه جزر! توتا كانت عاملة ساندوتش جزر كله.</p>'+
+    '<p class="small">زقزوق ضحك، وتوتا ضحكت أكتر، وفلفول أكل الساندوتش كله. خلصت الحكاية.</p>'+
+    '<button class="start" data-act="again">العب من الأول</button>'
   );
 }
 function loseScreen(reason){
